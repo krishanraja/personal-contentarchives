@@ -120,7 +120,7 @@ def space_ok():
         log(f"HALT: C: down to {c:.1f} GB (floor {MIN_C_GB})"); return False
     return True
 
-# ---------- library index ----------
+# library index
 INDEX_CACHE = os.path.join(AUDIT, "lib-index.pickle")
 
 
@@ -328,7 +328,7 @@ def sig_file(p, size):
     except OSError:
         return None
 
-# ---------- dates ----------
+# dates
 def date_from_name(name, folder=""):
     for s in (name, folder):
         for rx in (r"(?<!\d)(19|20)(\d{2})(\d{2})(\d{2})[_\-]?(\d{2})(\d{2})(\d{2})(?!\d)",
@@ -524,7 +524,7 @@ def ym_for(tmp_path, name, folder, jsonmap):
     # 4. only now, the folder someone filed it in - weakest evidence there is
     return date_from_name("", folder)
 
-# ---------- placement ----------
+# placement
 def dated_dest(name, y, m):
     r"""Where a newly dated file goes, and under what name.
 
@@ -562,7 +562,7 @@ def place(tmp_path, name, y, m, by_size, ns, size):
     ns.add((name.lower(), size))
     return dest
 
-# ---------- state ----------
+# state
 def load_state():
     done = set()
     if os.path.exists(STATE):
@@ -582,7 +582,7 @@ def record(dest, src, how):
     with open(os.path.join(CAT, "manifest.csv"), "a", newline="", encoding="utf-8") as f:
         csv.writer(f).writerow([dest, src, how])
 
-# ---------- the no-reingest list ----------
+# the no-reingest list
 #
 # Krish, 2026-09-18: "purge all intimate content forever". 88 hashes were
 # destroyed and recorded in PURGED-HASHES.csv, and until now NOTHING READ THAT
@@ -667,7 +667,7 @@ def is_blocked(path, size, label=None):
     return True
 
 
-# ---------- ingest a plain folder ----------
+# ingest a plain folder
 def ingest_folder(root, by_size, ns, t0):
     new = dup = 0
     for dp, _, fns in os.walk(root):
@@ -708,7 +708,7 @@ def ingest_folder(root, by_size, ns, t0):
                 log(f"  ERR {src}: {e}")
     return new, dup, True
 
-# ---------- ingest an archive, streaming ----------
+# ingest an archive, streaming
 def ingest_archive(path, by_size, ns, t0):
     os.makedirs(lp(TMPDIR), exist_ok=True)
     new = dup = skipped = errors = media_total = resumed = 0

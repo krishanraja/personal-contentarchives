@@ -19,7 +19,7 @@ from contentarchives.dedupe import Index, file_hash, file_signature  # noqa: E40
 from contentarchives.safety import DeletionRefused, Guard, looks_camera_original  # noqa: E402
 
 
-# --------------------------------------------------------------------- safety
+# safety
 
 def test_guard_refuses_library_files():
     with tempfile.TemporaryDirectory() as tmp:
@@ -94,7 +94,7 @@ def test_camera_detection():
     assert not looks_camera_original("product-homepage-render.mp4")
 
 
-# --------------------------------------------------------------------- dedupe
+# dedupe
 
 def test_same_name_same_size_different_content_is_not_a_duplicate():
     """The exact trap: identical filename, identical byte count, different bytes.

@@ -15,7 +15,7 @@ BS = chr(92)
 AUDIT = "D:/_PhotoAudit"
 LIB = "D:/PhotoLibrary"
 
-# ---- library contents ----
+# library contents
 lib_ns = set()
 lib_names = defaultdict(set)
 for dp, _, fns in os.walk(LIB):
@@ -28,7 +28,7 @@ for dp, _, fns in os.walk(LIB):
         lib_names[fn.lower()].add(s)
 print(f"library files indexed: {len(lib_ns):,}")
 
-# ---- duplicate groups: which file was KEEP for each dup ----
+# duplicate groups: which file was KEEP for each dup
 keep_for = {}
 group_members = defaultdict(list)
 with open(os.path.join(AUDIT, "duplicates.csv"), newline="", encoding="utf-8") as f:
@@ -44,7 +44,7 @@ for gid, members in group_members.items():
             keep_for[path] = (kp, kb)
 print(f"duplicate groups: {len(group_members):,}   dup->keep mappings: {len(keep_for):,}")
 
-# ---- audit every deletion ----
+# audit every deletion
 rows = []
 with open(os.path.join(AUDIT, "to-delete.csv"), newline="", encoding="utf-8") as f:
     for r in csv.DictReader(f):

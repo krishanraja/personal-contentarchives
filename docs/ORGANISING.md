@@ -1,7 +1,7 @@
 # Organising a personal drive
 
-How to take a drive full of accumulated life — laptop backups, phone dumps, cloud
-exports, downloads folders a decade deep — and end up with two things: a chronology
+How to take a drive full of accumulated life (laptop backups, phone dumps, cloud
+exports, downloads folders a decade deep) and end up with two things: a chronology
 you would actually browse, and an archive you can find anything in.
 
 This is written to be applied repeatedly: to each machine, each external drive, and
@@ -44,6 +44,15 @@ PhotoLibrary\
   _Catalog\manifest.csv       every file mapped to where it came from
 ```
 
+> **This is the general method, not this library's live tree.** The live library
+> (checked against `guards/paths.py` on 2026-10-27) has one root,
+> `D:\ContentLibrary`, with the chronology under `Media\`
+> (`Media\Personal\YYYY\`, `Media\Communal\YYYY\`, `Media\NoDate\`) and
+> `Archive\`, `ContentProduction\`, `_Review\` and `_Catalog\` beside it. The
+> month level is gone: Krish flattened `YYYY\YYYY-MM\` to `YYYY\` on both copies
+> on 2026-09-21. The `PhotoLibrary\` name and the month folders in the diagrams
+> below are the pre-restructure shape.
+
 **Split early.** Personal and communal material arrives mixed and gets more mixed with
 every ingest. Once a shared family archive, a partner's phone backup and your own
 camera roll are interleaved across the same month folders, separating them means
@@ -57,11 +66,11 @@ expensive and unreliable. Keep a per-file origin map (`tools/origin_map.py`) and
 split becomes a decision about folders, made once.
 
 Where an origin genuinely contains both, it goes to whichever side dominates and the
-exceptions get moved individually. Do not build a third bucket for "mixed" — it
+exceptions get moved individually. Do not build a third bucket for "mixed": it
 becomes the biggest one and nobody ever empties it.
 
 **But note precisely what the origin folder is evidence *of*.** It is strong evidence
-for *whose* material this is — that is the split above, and it holds up. It is weak
+for *whose* material this is: that is the split above, and it holds up. It is weak
 evidence for *what the material is*, and treating it as both is how a name-based
 triage destroys things.
 
@@ -76,17 +85,17 @@ what is in them. Measured on one drive:
 
 Someone photographed one document, then emptied the whole camera roll into a folder
 named after it. Sorted by name, that is gigabytes of family photographs filed as
-medical paperwork — or excluded as documents and never seen again. Sorted by origin
+medical paperwork: or excluded as documents and never seen again. Sorted by origin
 for the personal/communal split, it is correct.
 
-Use the origin folder for *whose*. Use content — EXIF, dimensions, decode — for
+Use the origin folder for *whose*. Use content, EXIF, dimensions, decode, for
 *what*.
 
 ---
 
 ## What belongs in a chronology
 
-**In:** photographs and video that plausibly capture lived experience — camera and
+**In:** photographs and video that plausibly capture lived experience: camera and
 phone originals, scans of old family photographs, messenger media showing people,
 places or events.
 
@@ -102,7 +111,7 @@ non-memories in a personal library by a wide margin, and they are easy to detect
 | Signal | Detail |
 |---|---|
 | **Filename** | `Screenshot_20240312-101533_Chrome.jpg`, `Screenshot 2026-06-26 164307.png`, `Screen Shot 2019-…`, `image.png`, `unnamed.png` |
-| **Exact screen dimensions** | a screenshot matches the device's resolution *exactly* — 1080×2400, 1440×3200, 1179×2556, 1920×1080, 2560×1440, 3024×1964. A photograph almost never does |
+| **Exact screen dimensions** | a screenshot matches the device's resolution *exactly*: 1080×2400, 1440×3200, 1179×2556, 1920×1080, 2560×1440, 3024×1964. A photograph almost never does |
 | **No camera EXIF** | no `Make`/`Model` tag. Cameras and phones always write one |
 | **PNG from a phone** | phone cameras produce JPEG or HEIC. A PNG off a phone is a screenshot or a download |
 
@@ -111,16 +120,16 @@ enough when it literally begins with `Screenshot`.
 
 ### The rest of what does not belong
 
-- **Documents and scans** — passports, visas, certificates, letters, forms, tickets,
+- **Documents and scans**: passports, visas, certificates, letters, forms, tickets,
   boarding passes. These go to `Archive`, filed by what they are.
-- **Web and app graphics** — icons, logos, banners, avatars, stickers, emoji, cached
+- **Web and app graphics**: icons, logos, banners, avatars, stickers, emoji, cached
   images. Detectable by extreme aspect ratios, tiny pixel dimensions, and living
   under `AppData`, `.cache`, `node_modules`, `assets` or similar.
-- **Memes and forwards** — heavy in messenger folders. Text-dominated images, often
+- **Memes and forwards**: heavy in messenger folders. Text-dominated images, often
   re-compressed several times, frequently at odd dimensions.
-- **Product and marketing images** — saved from shopping and listings.
-- **Ripped or downloaded commercial media** — films, TV, music videos, YouTube saves.
-- **Development and work output** — QA screenshots, prerendered UI, design exports,
+- **Product and marketing images**: saved from shopping and listings.
+- **Ripped or downloaded commercial media**: films, TV, music videos, YouTube saves.
+- **Development and work output**: QA screenshots, prerendered UI, design exports,
   build artefacts. A developer's machine holds thousands.
 
 ### Classifying at scale, without losing anything
@@ -153,7 +162,7 @@ the largest group of files. Rely on dimensions and ratio there, and set the bar 
 
 **The archive splits Personal and Communal too.** Documents are not only your own:
 a parent's passport scan, a sibling's residency paperwork, a death certificate.
-Those are precisely what you would want to hand over, or hold back, as a batch —
+Those are precisely what you would want to hand over, or hold back, as a batch, for
 the same reason the chronology splits. Filed together, separating them later means
 per-file judgement over other people's records.
 
@@ -177,7 +186,7 @@ Archive\
 
 Work sits *inside* `Personal\` rather than beside it. Work output is unambiguously
 yours, and leaving it at the top level makes the two sides look like they do not
-cover everything — which invites the next person to add a third.
+cover everything: which invites the next person to add a third.
 
 **Numbered on purpose.** It fixes the order to something meaningful instead of
 alphabetical accident, and the numbers survive renaming.
@@ -190,7 +199,7 @@ later.
 
 **Identity documents belong here, not in the chronology.** They are dated, they are
 scans, and they will file themselves neatly into month folders if you let them. They
-are also the most sensitive material on the drive — worth knowing exactly where they
+are also the most sensitive material on the drive: worth knowing exactly where they
 are, and worth thinking twice before syncing anywhere.
 
 ---
@@ -199,13 +208,13 @@ are, and worth thinking twice before syncing anywhere.
 
 | Tier | Rule | Examples |
 |---|---|---|
-| **A** | Irreplaceable — keep forever, back up | personal media, own creative work, identity documents, medical records, education certificates |
-| **B** | Obligation — keep to a deadline | tax records (7 years in most jurisdictions), employment records, warranties |
-| **C** | Replaceable but costly — keep while cheap | music, mail archives, reference material |
-| **D** | Regenerable exactly — delete | installers, ISOs, game libraries, OS images, package caches |
-| **E** | Never had value — delete | app cache, thumbnails, browser cache, ripped commercial media, `node_modules` |
+| **A** | Irreplaceable: keep forever, back up | personal media, own creative work, identity documents, medical records, education certificates |
+| **B** | Obligation: keep to a deadline | tax records (7 years in most jurisdictions), employment records, warranties |
+| **C** | Replaceable but costly: keep while cheap | music, mail archives, reference material |
+| **D** | Regenerable exactly: delete | installers, ISOs, game libraries, OS images, package caches |
+| **E** | Never had value: delete | app cache, thumbnails, browser cache, ripped commercial media, `node_modules` |
 
-**Work material:** keep what you authored — decks, documents, published output — plus
+**Work material:** keep what you authored, decks, documents, published output, plus
 mail archives. Drop what you received: vendor material, downloaded reports, corporate
 documents that exist elsewhere. This is usually the largest single reduction on a
 work-machine backup.
@@ -218,7 +227,7 @@ they buy the space to work in.
 ## Applying this to a new drive
 
 1. **Audit before touching anything.** Walk the volume counting *inodes*, not names.
-   Hardlinked files appear twice and are not duplicates — `tools/space_audit.py`
+   Hardlinked files appear twice and are not duplicates; `stages/10_reclaim/space_audit.py`
    splits bytes into library-only, hardlinked, and genuinely freeable.
 
    **Reconcile the audit against the volume's used bytes before believing it.** On an
@@ -229,7 +238,7 @@ they buy the space to work in.
    by accounts on a machine that no longer exists.
 
    The fix is an elevated session plus backup-mode reads (`robocopy /B`, which uses
-   `SeBackupPrivilege` to bypass ACLs and writes nothing). **Not `takeown /R`** — that
+   `SeBackupPrivilege` to bypass ACLs and writes nothing). **Not `takeown /R`**: that
    rewrites security descriptors across the whole MFT of the disk you are trying to
    rescue, which is hundreds of thousands of writes to failing-age hardware.
 
@@ -237,8 +246,8 @@ they buy the space to work in.
    container (below) until proven otherwise. It is never an empty disk.
 
 2. **Open any backup containers before deciding what the drive holds.** Old family
-   machines commonly carry a proprietary backup set — Norton 360, Acronis, Windows
-   Backup, Time Machine — and it can be most of the disk. On the drive above it was
+   machines commonly carry a proprietary backup set (Norton 360, Acronis, Windows
+   Backup, Time Machine), and it can be most of the disk. On the drive above it was
    208 GB of 389 GB, and it was invisible to every media scan because none of the
    files had media extensions.
 
@@ -253,7 +262,7 @@ they buy the space to work in.
      them keyed on that path collapses every generation onto one destination, last
      writer wins, in silence. Give each generation its own destination and collapse by
      content hash afterwards. See `LEARNINGS.md` rule 23.
-   - **A container can be a header with no payload** — a filename recorded for a file
+   - **A container can be a header with no payload**: a filename recorded for a file
      whose contents were never stored. Extracted naively, that writes a zero-byte file
      over a perfectly good copy. 29 family photographs were destroyed this way.
 
@@ -261,7 +270,7 @@ they buy the space to work in.
    even where the path and size match exactly. See rule 24.
 3. **Take tier D and E first.** No judgement needed, and it frees working space.
 4. **Find what is already safe.** Files whose content is byte-identical to something
-   already in the library can go — proven by whole-file hash, never by name or size.
+   already in the library can go: proven by whole-file hash, never by name or size.
 5. **Ingest the media** into the chronology, deduped and dated, splitting personal
    from communal by origin folder. Same volume means hardlinks, which cost nothing.
 6. **Classify the chronology** into memory / review / uncertain. Move, never delete.
@@ -280,7 +289,7 @@ they buy the space to work in.
   are never the verdict.
 - **Equal size is not equal content.** Rule 7 uses size to rule a duplicate *out*,
   which is free and sound. The converse does not follow, and fixed-size formats make
-  the collision ordinary rather than exotic — two generations of a legacy `.xls` will
+  the collision ordinary rather than exotic: two generations of a legacy `.xls` will
   differ in content at an identical byte count, because editing a cell does not change
   the file's length. See rule 22.
 - **Prove the destination map is injective before writing.** If two sources can resolve
@@ -289,7 +298,7 @@ they buy the space to work in.
 
 ### When the source will not survive the process
 
-Everything above assumes the original stays where it is. Sometimes it does not — a
+Everything above assumes the original stays where it is. Sometimes it does not: a
 drive being destroyed, a machine being wiped, a cloud account being closed. That
 inverts the safety asymmetry the rest of this document is built on, and it needs
 saying explicitly because the change is easy to miss:
@@ -305,7 +314,7 @@ Consequences worth planning for:
 - **Copy anything not *proven* duplicate, and dedupe afterwards.** The library's ingest
   already rejects true duplicates on content hash, so let the verdict happen after the
   irreversible step rather than before it. Bandwidth is cheap; the file is not.
-- **Verify the keeper set somewhere else, by content, before destroying anything** —
+- **Verify the keeper set somewhere else, by content, before destroying anything**,
   and if the destination is a cloud mount, confirm it reached the *cloud* rather than
   the mount. See `ARCHITECTURE.md`, and rule 25.
 - **Publish one file per distinct content, not one per path.** Build the publish tree
@@ -324,7 +333,7 @@ Consequences worth planning for:
 
 ## What this does not cover
 
-This is for **personal** drives and accounts. Shared or communal archives — a family
-photo collection, a jointly owned drive — follow the same schema but the retention
+This is for **personal** drives and accounts. Shared or communal archives (a family
+photo collection, a jointly owned drive) follow the same schema but the retention
 decisions are not yours alone to make. Keep them physically separate from the start,
 which is what the two-chronology split exists for.

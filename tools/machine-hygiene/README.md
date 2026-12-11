@@ -28,12 +28,12 @@ matchers, merging with any hooks already there:
 ```
 
 > **Forward slashes are mandatory.** Hook commands run through Git Bash, where `\` is
-> an escape character — a backslash path silently becomes an unresolvable one and the
+> an escape character: a backslash path silently becomes an unresolvable one and the
 > hook fails on every invocation without ever reporting an error.
 
 **Blocks:** `Write` to the root; `git clone` / `touch` / `mkdir` / `cp` / `mv` /
 shell redirection targeting the root; and any file-producing command whose **working
-directory is the root** (the vector that caused most of the original mess — a script
+directory is the root** (the vector that caused most of the original mess: a script
 writes relative to cwd, so no command-text inspection can catch it).
 
 **Allows:** dotfiles and dot-directories, the standard Windows user folders, edits to
@@ -42,7 +42,7 @@ inside heredoc bodies (that is data, not a write).
 
 ## `sweep-profile-root.mjs`
 
-The backstop. The hook only sees Claude Code's own tool calls — Codex, Cursor, an
+The backstop. The hook only sees Claude Code's own tool calls: Codex, Cursor, an
 installer or a stray script can still drop files. This sweeps them up.
 
 ```bash
@@ -57,7 +57,7 @@ confirm the node path resolves.
 ## `guard-profile-root.test.mjs`
 
 24 cases covering both what must be blocked and what must **not** be (the
-false-positive guards matter more — a guard that blocks ordinary work gets removed).
+false-positive guards matter more: a guard that blocks ordinary work gets removed).
 
 ```bash
 node guard-profile-root.test.mjs                  # tests the hook beside it

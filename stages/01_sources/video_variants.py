@@ -116,7 +116,7 @@ def main() -> None:
     print(f"  proxies     : {len(proxies):,}  ({sum(s for _,_,s in proxies)/1024**3:.1f} GB)"
           f"   <- never ingest these")
 
-    # ---- chapters: same recording id, different chapter number ----
+    # chapters: same recording id, different chapter number
     recordings = collections.defaultdict(list)
     for p, fn, sz in files:
         m = GOPRO.match(fn)
@@ -131,7 +131,7 @@ def main() -> None:
         for k, v in list(multi.items())[:3]:
             print(f"      recording {k[1]}: chapters {sorted(c for c,_,_ in v)}")
 
-    # ---- same-size candidates, the cheap signal available without probing ----
+    # same-size candidates, the cheap signal available without probing
     by_size = collections.defaultdict(list)
     for p, fn, sz in files:
         by_size[sz].append(p)

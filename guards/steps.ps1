@@ -138,7 +138,7 @@ function Invoke-Step {
         throw "Invoke-Step needs a Stop-Chain function from the calling chain"
     }
 
-    # ---- 1. preflight --------------------------------------------------------
+    # 1. preflight
     Say "[$Name] preflight"
     $ok = $false
     try { $ok = Gate $Preflight }
@@ -146,7 +146,7 @@ function Invoke-Step {
     if (-not $ok) { Stop-Chain "[$Name] preflight failed - not committing to the full run" }
     Say "[$Name] preflight OK"
 
-    # ---- 2. start, and take a baseline before anything runs ------------------
+    # 2. start, and take a baseline before anything runs
     $p0 = 0.0
     try { $p0 = [double](& $Progress) } catch { $p0 = 0.0 }
     $t0 = Get-Date
@@ -156,7 +156,7 @@ function Invoke-Step {
     $procs = @(& $Start) | Where-Object { $_ -is [System.Diagnostics.Process] }
     if (-not $procs) { Stop-Chain "[$Name] -Start returned no process to supervise" }
 
-    # ---- 3. supervise: checkpoint, recalibrate, and refuse to run on nothing --
+    # 3. supervise: checkpoint, recalibrate, and refuse to run on nothing
     $last = $p0
     $strikes = 0
     $ticks = 0
@@ -213,7 +213,7 @@ function Invoke-Step {
         }
     }
 
-    # ---- 4. verify once more at the end, then the postcondition --------------
+    # 4. verify once more at the end, then the postcondition
     # The last stretch of work has never been verified by a checkpoint, because
     # the process exited before the next one was due.
     $codes = ($procs | ForEach-Object { $_.ExitCode }) -join ','

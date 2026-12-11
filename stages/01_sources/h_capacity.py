@@ -53,7 +53,7 @@ def gb(b: float) -> float:
 
 
 def main() -> None:
-    # ---- library sizes ---------------------------------------------------
+    # library sizes
     # Built by lib_size_index.py from the whole library. Coverage is asserted
     # against the disk below, because the previous index silently covered 29%.
     lib_sizes: collections.Counter = collections.Counter()
@@ -79,7 +79,7 @@ def main() -> None:
         sys.exit("REFUSING: the index does not cover the library. Re-run "
                  "lib_size_index.py - a partial index calls old files new.")
 
-    # ---- walk H: ---------------------------------------------------------
+    # walk H:
     tot_files = tot_bytes = 0
     certain_new_files = certain_new_bytes = 0
     maybe_dup_files = maybe_dup_bytes = 0

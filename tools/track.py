@@ -5,6 +5,16 @@ time; it overwrites STATE.json and PROGRESS.md with whatever is actually true no
 
     python track.py            # write state
     python track.py --print    # write state and show it
+
+One figure is not counted from disk, and says so: `cloud_run`, the nightly
+writer's own receipt (`stages/13_app/cloud_enrich.py` inserts one row of kind
+'drive-sync' into the cloud index's `snapshots` table at the end of every run).
+It is read back, numbers only, when ARCHIVES_SUPABASE_URL and
+ARCHIVES_SUPABASE_SERVICE_ROLE_KEY are both set in this shell, and only that
+pair: the generic SUPABASE_ names can point at another venture's project on the
+library machine (`stages/13_app/cloud.py`). Without the pair it is written as
+"not checked", never as zeros, because a run nobody read is not a run that did
+nothing. It is the writer's claim about itself, not a count of the library.
 """
 
 from __future__ import annotations
@@ -22,6 +32,25 @@ LIB = Path(r"D:\ContentLibrary")
 STATE = AUDIT / "STATE.json"
 PROGRESS = AUDIT / "PROGRESS.md"
 FINDINGS = AUDIT / "FINDINGS.md"          # append-only; fed into the repo later
+
+# The nightly writer's receipt, by the names it is kept under in `snapshots`.
+# Only these leave the database, and only when they are numbers: the receipt is
+# all counters today, and a field that ever held words would be dropped here
+# rather than published (the repo is public; cloud_enrich's say() rule).
+CLOUD_RUN_FIELDS = (
+    "listed", "personal_listed", "added", "held", "replaced", "duplicates",
+    "spent_usd", "seconds", "errors",
+    "capture_window_total", "capture_within_7d", "capture_share_pct",
+)
+# The counters cloud_enrich keeps in a collections.Counter (self.c). A Counter
+# key never incremented is left out of dict(self.c), so on a quiet night the
+# receipt has no "added" key at all. Once the receipt is read, a missing one of
+# these is a real 0. personal_listed is set only when a Personal folder is
+# configured and the capture_* trio is not written yet, so those stay
+# "not in receipt" when absent.
+COUNTER_FIELDS = ("listed", "added", "held", "replaced", "duplicates")
+NOT_CHECKED = "not checked"
+NOT_IN_RECEIPT = "not in receipt"
 
 
 def _count_lines(p: Path) -> int:
@@ -49,6 +78,56 @@ def _free(drive: str) -> float:
         return shutil.disk_usage(drive).free / 1024 ** 3
     except OSError:
         return -1.0
+
+
+def _latest_receipt(url: str, key: str) -> list:
+    """The newest 'drive-sync' snapshots row, through the archive's own REST
+    client. A read: no row is written, and the key stays in this process."""
+    root = Path(__file__).resolve().parent.parent
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    import stagepath  # noqa: F401  - puts stages/13_app on the path
+    from cloud import Cloud
+    return Cloud(url, key).select(
+        "snapshots", "kind=eq.drive-sync&order=at.desc&limit=1&select=at,counts")
+
+
+def cloud_run(env=None, fetch=None) -> dict:
+    """The nightly writer's latest receipt, numbers only, or why it was not read.
+
+    Never a zero for something not read: absent keys, a failed read and a
+    receipt that lacks a field each say so in words. `fetch` is the read, so a
+    test can stand in for the database."""
+    env = os.environ if env is None else env
+    url = env.get("ARCHIVES_SUPABASE_URL", "")
+    key = env.get("ARCHIVES_SUPABASE_SERVICE_ROLE_KEY", "")
+    if not url or not key:
+        return {"status": NOT_CHECKED,
+                "why": "ARCHIVES_SUPABASE_URL and ARCHIVES_SUPABASE_SERVICE_ROLE_KEY "
+                       "are not both set in this shell"}
+    try:
+        rows = (fetch or _latest_receipt)(url, key)
+    except Exception as e:              # noqa: BLE001 - any failure is "not checked"
+        return {"status": NOT_CHECKED, "why": "the snapshots read failed: " + type(e).__name__}
+    if not rows:
+        return {"status": "no receipt",
+                "why": "the cloud index holds no 'drive-sync' snapshot: no run has finished"}
+    row = rows[0] or {}
+    at = str(row.get("at") or "")[:10]
+    counts = row.get("counts") or {}
+    out = {"status": "read",
+           "date": at if len(at) == 10 and at[4] == "-" and at[7] == "-" else NOT_IN_RECEIPT}
+    for name in CLOUD_RUN_FIELDS:
+        if not isinstance(counts, dict):
+            out[name] = NOT_IN_RECEIPT
+            continue
+        if name in COUNTER_FIELDS and name not in counts:
+            out[name] = 0               # a Counter key never incremented: a read zero
+            continue
+        v = counts.get(name)
+        ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+        out[name] = v if ok else NOT_IN_RECEIPT
+    return out
 
 
 def collect() -> dict:
@@ -155,6 +234,7 @@ def collect() -> dict:
             "detail": "PERSONAL-losses.csv",
         },
         "disks_free_gb": {d: round(_free(d + ":\\"), 1) for d in ("C", "D", "G", "H")},
+        "cloud_run": cloud_run(),
     }
 
 
@@ -217,7 +297,18 @@ def write_progress(s: dict) -> None:
         "|" + "---|" * len(s["disks_free_gb"]),
         "| " + " | ".join(str(v) for v in s["disks_free_gb"].values()) + " |",
         "",
+        "## Nightly cloud run",
+        "",
+        "_The writer's own receipt from the cloud index, not a count from disk._",
+        "",
     ]
+    R = s.get("cloud_run") or {"status": NOT_CHECKED, "why": "absent"}
+    if R.get("status") == "read":
+        lines += ["| field | value |", "|---|---|"]
+        lines += [f"| {k} | {v} |" for k, v in R.items() if k != "status"]
+    else:
+        lines.append(f"{R.get('status')}: {R.get('why', '')}")
+    lines.append("")
     PROGRESS.write_text("\n".join(lines), encoding="utf-8")
 
 

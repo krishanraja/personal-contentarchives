@@ -204,7 +204,7 @@ export async function counts() {
   return r as { faces: number; story: number; photos: number; videos: number };
 }
 
-// ---------- the naming game ----------
+// the naming game
 
 // Which face to ask THIS person next (Krish, 2026-10-05: a skipped face must
 // come back around, and nobody's answer overrides anybody else's):
@@ -282,7 +282,7 @@ export async function nextFace(who: string, after: string[] = [], opts: { first?
   };
 }
 
-// ---------- where and when ----------
+// where and when
 
 export async function nextStory(who: string, after: string[] = [], only: string | null = null) {
   const db = sql();
@@ -319,7 +319,7 @@ export async function nextStory(who: string, after: string[] = [], only: string 
   };
 }
 
-// ---------- answers: durable, idempotent, undoable ----------
+// answers: durable, idempotent, undoable
 
 export type AnswerIn = {
   id: string; kind: "person" | "mixed" | "place" | "year" | "in" | "out";   // in/out: a name on ONE photograph

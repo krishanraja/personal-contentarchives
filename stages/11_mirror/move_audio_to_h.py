@@ -161,7 +161,7 @@ def main() -> None:
         print("upload behind it. Re-run with --delete-verified once the queue is 0.")
         return
 
-    # ---- deletion half ----
+    # deletion half
     q = queue_depth()
     if q is None:
         sys.exit("cannot read the DriveFS queue - refusing to delete on an unknown state")

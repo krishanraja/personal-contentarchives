@@ -143,7 +143,7 @@ class Index:
     def __len__(self) -> int:
         return sum(len(v) for v in self.by_size.values())
 
-    # ---------------------------------------------------------------- queries
+    # queries
 
     def size_is_novel(self, size: int) -> bool:
         """True if nothing held has this exact byte count, so the candidate

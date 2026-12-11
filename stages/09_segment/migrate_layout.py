@@ -90,7 +90,7 @@ def main() -> None:
     ap.add_argument("--apply", action="store_true")
     a = ap.parse_args()
 
-    # ---------- census before ----------
+    # census before
     before = {
         "Personal": count(os.path.join(OLD_ROOT, "Personal")),
         "Communal": count(os.path.join(OLD_ROOT, "Communal")),
@@ -106,7 +106,7 @@ def main() -> None:
         print(f"  {v:>8,}  {k}")
     print(f"  {total_before:>8,}  TOTAL")
 
-    # ---------- refuse on anything unexpected ----------
+    # refuse on anything unexpected
     problems = []
     if os.path.exists(lp(P.ROOT)):
         problems.append(f"destination already exists: {P.ROOT}")
@@ -132,7 +132,7 @@ def main() -> None:
         print("\nDRY RUN - nothing changed. Re-run with --apply.")
         return
 
-    # ---------- move ----------
+    # move
     print("\nMOVING")
     os.rename(lp(OLD_ROOT), lp(P.ROOT))
     print(f"  renamed root -> {P.ROOT}")
@@ -147,7 +147,7 @@ def main() -> None:
             os.rename(lp(src), lp(dst))
             print(f"  {src} -> {dst}")
 
-    # ---------- census after ----------
+    # census after
     after = {
         "Personal": count(P.PERSONAL), "Communal": count(P.COMMUNAL),
         "NoDate": count(P.NODATE), "Library": count(P.PENDING),
@@ -166,7 +166,7 @@ def main() -> None:
         sys.exit(1)
     print("  counts match.")
 
-    # ---------- rewrite the records ----------
+    # rewrite the records
     print("\nREWRITING RECORDS")
     for path, _ in RECORDS:
         if not os.path.exists(path):
@@ -189,7 +189,7 @@ def main() -> None:
         os.replace(tmp, path)
         print(f"  {os.path.basename(path):<34} {rows:>8,} rows, {changed:>8,} paths rewritten")
 
-    # ---------- verify ----------
+    # verify
     print("\nVERIFYING the manifest resolves")
     ok = miss = 0
     missing_examples = []

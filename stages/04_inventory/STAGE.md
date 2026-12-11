@@ -5,6 +5,9 @@ disk and reconciled against the records.
 
 ## Inputs
 - the library on disk, the ingest manifest, the hash index
+- the nightly writer's newest receipt (13 app, `snapshots` kind 'drive-sync'), read
+  only and only with the ARCHIVES_ pair set: the one figure in `STATE.json` that is a
+  claim, not a count, and it says so
 
 ## Outputs
 - `INVENTORY.csv` (one row per file, with technical metadata)
@@ -27,7 +30,7 @@ disk and reconciled against the records.
 | `stages/04_inventory/big_files.py` | the largest files, surfaced for review |
 | `tools/check_manifest.py` | every manifest row still points at a file, or is explained |
 | `tools/origin_map.py` | where every library file came from |
-| `tools/track.py` | derive project state from artefacts on disk |
+| `tools/track.py` | derive project state from artefacts on disk, plus `cloud_run`: the nightly writer's latest receipt, numbers only, or "not checked" when the ARCHIVES_ pair is not set, never zeros |
 | `tools/verify_inventory.py` | re-probe videos and check the inventory recorded the truth |
 
 ## Tests
@@ -48,6 +51,9 @@ disk and reconciled against the records.
   the path while a queue gets none invented for it, that a video is never a
   photo, and that `--repair` corrects its own rows while leaving a row written
   by anything else byte for byte
+- `tests/test_track_cloud_run.py` - `cloud_run` in `STATE.json`: no keys or a failed
+  read is "not checked" and never zeros, the generic SUPABASE_ pair alone never
+  triggers a read, and only numbers leave the database
 - `build_inventory.py` and the origin map are still covered only by
   `verify_inventory.py` at run time (debt)
 

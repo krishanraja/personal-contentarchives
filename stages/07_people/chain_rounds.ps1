@@ -92,14 +92,14 @@ $script:ProgressHigh = 0
 
 Say "round $Answered -> $Next"
 
-# ---- preflight on the whole run, before anything is written ------------------
+# preflight on the whole run, before anything is written
 if (-not (Test-Path $namesFile))    { Stop-Chain "no answers file at $namesFile" }
 if (-not (Test-Path $answeredPage)) { Stop-Chain "no sheet at $answeredPage - --sheet is what records a blank row as declined, so without it every refusal is lost" }
 if (Test-Path $nextPage)            { Stop-Chain "$nextPage already exists - refusing to overwrite a sheet Krish may have been sent" }
 $before = (Get-Item $journal -ErrorAction SilentlyContinue).Length
 if (-not $before) { Stop-Chain "no journal at $journal - refusing to record into nothing" }
 
-# ---- 1. record --------------------------------------------------------------
+# 1. record
 Say '[record] dry run'
 # gate:exempt seconds long, no climbing progress number - gated on exit code below
 python -u "$repo\stages\07_people\record_people.py" --file $namesFile --sheet $answeredPage *>> $log
@@ -113,13 +113,13 @@ $after = (Get-Item $journal).Length
 if ($after -le $before) { Stop-Chain "the journal did not grow ($before -> $after bytes): nothing was recorded" }
 Say ("[record] journal {0:N0} -> {1:N0} bytes" -f $before, $after)
 
-# ---- 2. merge ---------------------------------------------------------------
+# 2. merge
 Say '[merge] joining the frozen clusters at 0.68'
 # gate:exempt a couple of minutes, no progress signal; refuses to mix two named people itself
 python -u "$repo\stages\06_faces\merge_clusters.py" --threshold 0.68 --apply *>> $log
 if ($LASTEXITCODE -ne 0) { Stop-Chain 'merge refused - it will not mix two differently-named people' }
 
-# ---- 3. rebuild: the one step long enough to supervise -----------------------
+# 3. rebuild: the one step long enough to supervise
 # A cluster answer straight out of the journal, to re-derive against.
 # gate:exempt reads one row of a CSV and prints it; starts no work, writes nothing
 $probe = & python -c @"
@@ -270,7 +270,7 @@ finally:
         return (($files -gt 0) -and ($people -gt 0))
     } | Out-Null
 
-# ---- 4. the next sheet, and the two gates Krish asked for -------------------
+# 4. the next sheet, and the two gates Krish asked for
 Say "[sheet] building round $Next"
 # gate:exempt a minute or two, and the two gates below are the real check
 python -u "$repo\stages\07_people\people_sheet.py" --top 60 --out $nextPage *>> $log

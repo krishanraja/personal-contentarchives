@@ -93,7 +93,7 @@ class Guard:
                     f"scratch dir {self.scratch} is inside protected root {root}"
                 )
 
-    # ------------------------------------------------------------------ public
+    # public
 
     def remove(
         self,
@@ -135,7 +135,7 @@ class Guard:
         if not self.dry_run:
             os.remove(_long(target))
 
-    # ---------------------------------------------------------------- internal
+    # internal
 
     def would_refuse(self, path, reason, **kw) -> str | None:
         """Test a deletion without performing it. Returns the refusal message,

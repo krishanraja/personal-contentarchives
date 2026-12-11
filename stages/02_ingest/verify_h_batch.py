@@ -71,7 +71,7 @@ def main() -> int:
     by_outcome = collections.Counter(r["Outcome"] for r in rows)
     print(f"journal rows: {len(rows):,}  {dict(by_outcome)}")
 
-    # ---- 1. every 'new' row points at a file that exists -------------------
+    # 1. every 'new' row points at a file that exists
     new = [r for r in rows if r["Outcome"] == "new"]
     missing = [r for r in new if not os.path.exists(lp(r["Destination"]))]
     print(f"\n1. 'new' rows whose destination is missing: {len(missing):,} of {len(new):,}")
@@ -80,7 +80,7 @@ def main() -> int:
     if missing:
         fails.append("new rows point at missing files")
 
-    # ---- 2. hash a sample back against H: ----------------------------------
+    # 2. hash a sample back against H:
     # The staged copy is gone, so this compares the library against the ORIGINAL
     # on the mount. That is the comparison that matters: it proves the whole
     # chain (H: -> stage -> library) moved the bytes intact, not just one hop.
@@ -107,7 +107,7 @@ def main() -> int:
     if bad:
         fails.append(f"{bad} sampled files differ from their H: source")
 
-    # ---- 3. why NoDate? ----------------------------------------------------
+    # 3. why NoDate?
     nodate = [r for r in new if os.sep + "NoDate" + os.sep in r["Destination"]
               or r["Destination"].startswith(P.NODATE)]
     print(f"\n3. NoDate: {len(nodate):,} of {len(new):,} new files "
@@ -134,7 +134,7 @@ def main() -> int:
     print(f"   of the first 400, mtime gives a plausible year for {have_mtime}: "
           f"{dict(years.most_common(8))}")
 
-    # ---- 4. did the library actually grow by what was claimed? -------------
+    # 4. did the library actually grow by what was claimed?
     print(f"\n4. library file count now vs inventory baseline ({BASELINE:,} at 06:44):")
     n = 0
     for root in P.INVENTORY_ROOTS:
@@ -147,7 +147,7 @@ def main() -> int:
     if abs(n - (BASELINE + len(new))) > 5:
         fails.append(f"library grew by {n-BASELINE}, journal claims {len(new)}")
 
-    # ---- 5. are 'skipped-tiny' really tiny, and 'duplicate' really present? -
+    # 5. are 'skipped-tiny' really tiny, and 'duplicate' really present?
     tiny = [r for r in rows if r["Outcome"] == "skipped-tiny"]
     big_tiny = 0
     for r in tiny[:200]:

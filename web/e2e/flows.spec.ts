@@ -970,7 +970,7 @@ test("an answer sent twice is stored once", async ({ page }) => {
   expect(n[0].n).toBe(1);
 });
 
-// ---- Krish, 2026-10-05: skipped faces come back around; nobody's answer
+// Krish, 2026-10-05: skipped faces come back around; nobody's answer
 // overrides anybody else's; a misspelling is caught.
 
 async function person(browser: import("@playwright/test").Browser, name: string) {

@@ -324,7 +324,7 @@ def main():
     return 0
 
 
-# ----------------------------------------------------------------- record --
+# record
 def record(out):
     """export_record.py: what the family said, and a catalogue of every photo.
 
@@ -466,7 +466,7 @@ def record(out):
     db.close()
 
 
-# ----------------------------------------------------------------- facets --
+# facets
 def facets():
     """search_photos(q_media) and search_facets, migration 0013 (Krish,
     2026-10-11): a search narrows from wherever it starts - a person, a place,
@@ -553,7 +553,7 @@ def facets():
     db.close()
 
 
-# ------------------------------------------------------------- the library --
+# the library
 
 def blob(v, dim):
     v = np.asarray(v, dtype=np.float32)

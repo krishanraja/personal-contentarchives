@@ -90,7 +90,7 @@ class Store:
         self._ensure(MERGES, ["person_a", "person_b", "reason", "confidence",
                               "status", "when"])
 
-    # ---------- plumbing ----------
+    # plumbing
     def _p(self, name: str) -> str:
         return os.path.join(self.root, name)
 
@@ -118,7 +118,7 @@ class Store:
     def _now() -> str:
         return dt.datetime.now().isoformat(timespec="seconds")
 
-    # ---------- files ----------
+    # files
     def register(self, h: str, path: str, size: int) -> None:
         self._append(FILES, [h, path, size, self._now()])
 
@@ -126,7 +126,7 @@ class Store:
         """Hashes already tagged - so a batch run resumes instead of re-paying."""
         return {r["hash"] for r in self._read(TAGS)}
 
-    # ---------- tags ----------
+    # tags
     def tag(self, h: str, tag: str, value: str, source: str,
             confidence: float = 1.0) -> None:
         self._append(TAGS, [h, tag, value, source, f"{confidence:.2f}", self._now()])
@@ -168,7 +168,7 @@ class Store:
                 best[r["tag"]] = (r["value"], r["source"], conf)
         return best
 
-    # ---------- people ----------
+    # people
     def new_person(self) -> int:
         people = self._read(PEOPLE)
         pid = max((int(r["person_id"]) for r in people), default=0) + 1

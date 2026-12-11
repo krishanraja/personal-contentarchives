@@ -6,7 +6,9 @@ them, because the second is the part with a future and the first is the part
 that makes the second credible.
 
 Written 2026-09-12, from a library of 82,194 files across 844 GB, classified end
-to end for about $27.
+to end for about $27. The figures are as of that date. Three statements were
+overtaken and are corrected in place below (2026-10-27): the folder depth, the
+query layer and the enrichment loop.
 
 ---
 
@@ -34,7 +36,7 @@ The gap is not evenly distributed, and that is the whole point:
 > separates them instantly, and a human separates the people in them.
 
 So the architecture is forced: cheap signals first, a small vision model for what
-they cannot settle, and a human for what neither can — asked as few questions as
+they cannot settle, and a human for what neither can: asked as few questions as
 possible.
 
 ---
@@ -66,8 +68,8 @@ they are not library code.
 
 ### 1. Folders stay dumb. Context lives in an index.
 
-A folder hierarchy can express exactly one axis. Every fact encoded in the tree —
-person, place, event, topic — is a fact that cannot be cross-cut without
+A folder hierarchy can express exactly one axis. Every fact encoded in the tree,
+person, place, event, topic, is a fact that cannot be cross-cut without
 duplicating files, and the urge to encode more is precisely what produces
 twelve-deep nesting nobody can navigate.
 
@@ -77,9 +79,13 @@ So the library is chronological and four levels deep, for ever:
 Library/Media/<side>/<year>/<year-month>/<file>
 ```
 
-87.4% of this library already sits exactly there. Its only job is that a human
+(Since 2026-09-21 the month level is gone, by Krish's decision: the live shape is
+`Media/<side>/<year>/<file>`, three levels, `guards/paths.py`. The principle is
+unchanged. The 87.4% below is the 2026-09-12 measurement of the old shape.)
+
+87.4% of this library already sat exactly there. Its only job is that a human
 with no tools, on any OS, in twenty years, can find things by date and never
-lose them. Everything else — who, where, what, when-really — lives in an index,
+lose them. Everything else, who, where, what, when-really, lives in an index,
 and *asking* is a query layer over that index.
 
 ### 2. Derived and asserted are different kinds of data
@@ -87,19 +93,19 @@ and *asking* is a query layer over that index.
 This is the distinction most personal-data tools get wrong, and it is cheap to
 get right at the start and expensive to retrofit.
 
-**Derived** — EXIF, hashes, thumbnails, model output, geocoded places, face
+**Derived**: EXIF, hashes, thumbnails, model output, geocoded places, face
 clusters. Regenerable. If it burns down, the cost is bounded: time and money.
 This library's entire classification can be re-bought for $27.
 
-**Asserted** — what a person decided. *This is who that is. That folder was the
+**Asserted**: what a person decided. *This is who that is. That folder was the
 Italy trip. That one is not worth keeping.* It exists nowhere else in the world.
 No amount of money or compute reproduces it; it has to be asked again, of a
 human who already answered.
 
 So the asserted data is **not a table in the database**. It is an append-only
 CSV that the database is built *from*, and no build path can write to it. The
-clever, fragile, regenerable thing depends on the dumbest, most portable thing —
-a text file any tool on any machine in any decade can read — rather than
+clever, fragile, regenerable thing depends on the dumbest, most portable thing,
+a text file any tool on any machine in any decade can read, rather than
 containing it.
 
 Corrections append rather than overwrite, so the record answers "when did I
@@ -132,7 +138,7 @@ camera-original. The rules that came out of it:
 
 - **A path is never sufficient grounds to delete.** Deletion is allowlist-only.
 - **A duplicate may only be declared on a whole-file hash match.** Equal size is
-  not equal content — one 7.7 GB file in a 73,198-file migration copied to the
+  not equal content: one 7.7 GB file in a 73,198-file migration copied to the
   exact right size with different bytes, and every cheap check passed it.
 - **Re-verify the survivor at the instant of the unlink**, not before the batch.
   `guarded_delete.py` re-hashes the surviving copy as each file is removed and
@@ -157,7 +163,7 @@ server. Everything below was paid for in lost work, in one week:
   Hidden` hides a window and leaves the process in the caller's tree. It
   survives everything except the one event it was chosen to survive.
 - **Stopping a supervisor is not stopping the work.** Unregistering a scheduled
-  task kills its shell and orphans its children — an orphaned classifier went on
+  task kills its shell and orphans its children: an orphaned classifier went on
   spending money against the same work list as its replacement.
 - **A brake a retry loop can push through is not a brake.** A per-run spend
   ceiling plus automatic restart is an unbounded budget. Deliberate stops must
@@ -181,9 +187,13 @@ Honest list, in order.
    The bake-off harness proves the comparison method is already there.
 3. **The query layer.** SQLite + FTS5 exists now. Natural-language-to-SQL over a
    small fixed schema is a thin layer on top, and semantic search over the
-   `subject` text already generated for 97,484 files is another.
+   `subject` text already generated for 97,484 files is another. (Semantic search
+   has since been built: `stages/08_index/embed_descriptions.py --ask` embeds 85,368
+   descriptions, and `build_events.py --ask` answers in events; `NOW.md`.)
 4. **The enrichment loop as a UI**, scheduled on leverage, writing to the
-   journal. A swipe prototype exists in `stages/07_people/swipe/`.
+   journal. A swipe prototype exists in `stages/07_people/swipe/`. (The working
+   version since 2026-10-04 is the family app, `stages/13_app/STAGE.md`: it asks
+   who, where and roughly when, and writes the answers back to the journal.)
 5. **Packaging.** It is a set of scripts sharing conventions, not a library with
    an installable surface.
 

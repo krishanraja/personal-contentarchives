@@ -127,7 +127,7 @@ def lp(p: str) -> str:
     return p if p.startswith("\\\\?\\") else "\\\\?\\" + p
 
 
-# ---------- EXIF ----------
+# EXIF
 def exif_all(path: str) -> dict:
     """Date, device, GPS and dimensions from a JPEG's EXIF, parsed directly.
 

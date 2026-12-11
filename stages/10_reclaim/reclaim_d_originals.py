@@ -83,7 +83,7 @@ def main() -> None:
     # truncated once by exactly that: a test run wrote over the real output.
     out = OUT if not a.limit else OUT.replace(".csv", f".sample{a.limit}.csv")
 
-    # ---- library: size -> [(path, dev, ino)] ------------------------------
+    # library: size -> [(path, dev, ino)]
     lib: dict[int, list[tuple[str, int, int]]] = {}
     for root in P.INVENTORY_ROOTS:
         for dp, dns, fns in os.walk(root):
@@ -99,7 +99,7 @@ def main() -> None:
     nlib = sum(len(v) for v in lib.values())
     print(f"library: {nlib:,} files, {len(lib):,} distinct sizes")
 
-    # ---- enumerate D: outside the library ---------------------------------
+    # enumerate D: outside the library
     srcs: list[tuple[str, int]] = []
     for top in sorted(os.listdir("D:\\")):
         if top.lower() in EXCLUDE_TOP:
@@ -120,7 +120,7 @@ def main() -> None:
         srcs = srcs[:a.limit]
         print(f"  SAMPLE of {len(srcs):,} -> {out}")
 
-    # ---- classify ---------------------------------------------------------
+    # classify
     counts = {"RECLAIMABLE": 0, "HARDLINK": 0, "ONLY": 0, "UNREADABLE": 0}
     bytes_ = dict.fromkeys(counts, 0)
     t0 = time.time()

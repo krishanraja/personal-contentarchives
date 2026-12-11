@@ -66,7 +66,7 @@ function Count-Lines([string] $p) {
 
 Say '=== video faces start (safe to restart; every step resumes) ==='
 
-# ---- 1. frames ---------------------------------------------------------------
+# 1. frames
 Invoke-Step -Name 'frames' -ExpectedUnits 32670 -CheckpointMin 15 -VerifyEvery 4 -StallStrikes 3 `
     -Preflight {
         # three videos end to end, then re-derive what was written from source
@@ -114,7 +114,7 @@ Invoke-Step -Name 'frames' -ExpectedUnits 32670 -CheckpointMin 15 -VerifyEvery 4
         return ($failed -le [math]::Max(50, ($present + $failed) * 0.02))
     }
 
-# ---- 2. faces ----------------------------------------------------------------
+# 2. faces
 # ExpectedUnits is LINES in faces.video.csv, the unit -Progress counts: one per
 # face found, or one for a frame with none. ~32,670 frames at an unmeasured
 # faces-per-frame; the checkpoint will recalibrate out loud.
@@ -158,7 +158,7 @@ Invoke-Step -Name 'faces' -ExpectedUnits 45000 -CheckpointMin 15 -VerifyEvery 4 
         return ($bad -le [math]::Max(20, $done * 0.005))
     }
 
-# ---- 3. assign ---------------------------------------------------------------
+# 3. assign
 if (Select-String -Path $tags -Pattern ',faces-video,' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) {
     Say '[assign] already applied (faces-video tags are in the store) - skipping'
 } else {
@@ -188,7 +188,7 @@ if (Select-String -Path $tags -Pattern ',faces-video,' -SimpleMatch -Quiet -Erro
         }
 }
 
-# ---- 4. rebuild --------------------------------------------------------------
+# 4. rebuild
 Invoke-Step -Name 'rebuild' -CheckpointMin 5 -VerifyEvery 1 -StallStrikes 4 `
     -Preflight {
         python -u "$repo\tests\test_build_db.py" *>> $log

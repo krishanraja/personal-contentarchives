@@ -83,7 +83,7 @@ if ($Register) {
     exit 0
 }
 
-# ---- the watch itself -------------------------------------------------------
+# the watch itself
 #
 # Only text appended AFTER this point counts. A chain log accumulates across
 # runs, so "step B done" from an earlier run is already sitting in it and a

@@ -63,7 +63,7 @@ def main() -> None:
     hgp = h_index()
     print(f"H: from-gopro-2024 holds {len(hgp):,} files")
 
-    # ---- _h_speedtest ----------------------------------------------------
+    # h_speedtest
     if os.path.isdir(SPEEDTEST):
         for fn in os.listdir(SPEEDTEST):
             p = os.path.join(SPEEDTEST, fn)
@@ -79,7 +79,7 @@ def main() -> None:
             else:
                 kept.append(f"{p} (H: has {src}, local {sz})")
 
-    # ---- pilots ----------------------------------------------------------
+    # pilots
     for d in PILOTS:
         if not os.path.isdir(d):
             continue
@@ -94,7 +94,7 @@ def main() -> None:
             else:
                 kept.append(f"{p} (name does not match pilot output shape)")
 
-    # ---- _machine-b_stage: proven wholly redundant by check_scratch_safe.py --
+    # machine-b_stage: proven wholly redundant by check_scratch_safe.py
     if os.path.isdir(STAGE_B):
         sz = sum(os.path.getsize(os.path.join(dp, f))
                  for dp, dn, fs in os.walk(STAGE_B) for f in fs)

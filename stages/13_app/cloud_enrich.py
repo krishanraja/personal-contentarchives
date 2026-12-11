@@ -136,7 +136,7 @@ YEAR_DIR = re.compile(r"(?:^|/)((?:18|19|20)\d\d)(?:/|$)")
 NAME_TIME = re.compile(r"(?<!\d)((?:19|20)\d\d)(\d\d)(\d\d)[_-](\d\d)(\d\d)(\d\d)(?!\d)")
 
 
-# ---------------------------------------------------------------- logging ---
+# logging
 
 def say(event: str, **nums) -> None:
     """One line of numbers. Anything else is a bug: this log is public."""
@@ -150,7 +150,7 @@ def say(event: str, **nums) -> None:
         for k, v in nums.items())), flush=True)
 
 
-# ------------------------------------------------------------- the rule ----
+# the rule
 
 def cloud_hold(media: str, v: dict) -> str:
     """The seed's rule for a file the cloud judged itself (web/lib/share.ts
@@ -244,7 +244,7 @@ def remux(src: str, dst: str, codec: str) -> None:
         raise RuntimeError("remux failed")
 
 
-# ------------------------------------------------------------ the world ----
+# the world
 
 class Drive:
     """Google Drive as the read-only service account. Sees Communal only."""
@@ -562,7 +562,7 @@ def load_geocoder():
     return None
 
 
-# ----------------------------------------------------------------- helpers --
+# helpers
 
 def upright(f: dict):
     """(width, height) as Drive shows the picture: its stored size turned by the
@@ -679,7 +679,7 @@ def overlap(a, b) -> float:
     return i / u if u > 0 else 0.0
 
 
-# ------------------------------------------------------------------ worker --
+# worker
 
 class Worker:
     def __init__(self, db, drive, gemini, faces, geo, folder, prefix,

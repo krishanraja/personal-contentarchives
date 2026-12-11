@@ -1,4 +1,4 @@
-# Machine hygiene runbook — bring a Windows machine to the same clean state
+# Machine hygiene runbook: bring a Windows machine to the same clean state
 
 **Audience.** A Claude Code (or Codex / Cursor) session on Krish's *other* Windows
 machine, tasked with reproducing the 2026-09-07 cleanup so both machines are in the
@@ -14,16 +14,16 @@ from 68 stray directories + 109 loose files down to zero.
 > Every one of them was hit for real on the reference machine.
 
 Throughout, `<PROFILE>` means the Windows profile root (`C:\Users\<you>`). Do not
-assume the username matches the reference machine — resolve it from `$env:USERPROFILE`.
+assume the username matches the reference machine: resolve it from `$env:USERPROFILE`.
 
 ---
 
-## Phase 0 — Ground yourself first
+## Phase 0: Ground yourself first
 
 1. Read the file-routing card (`~/.claude/runbooks/file-routing.md`) and the OS
    architecture doc it points at. **Do not invent destinations.** The routing rules
    below are a summary, not the authority.
-2. Establish current truth — never trust a memory file's claim that something was
+2. Establish current truth: never trust a memory file's claim that something was
    already disabled. On the reference machine a "disabled" service had silently
    re-enabled itself.
 
@@ -35,11 +35,11 @@ Get-Process | Sort CPU -Descending | Select -First 10 ProcessName,CPU,@{n='MB';e
 ```
 
 Divide each process's CPU seconds by uptime seconds. Anything above ~100% of one core
-sustained is your real performance problem — find it before optimising anything else.
+sustained is your real performance problem: find it before optimising anything else.
 
 ---
 
-## Phase 1 — OneDrive decommission
+## Phase 1: OneDrive decommission
 
 **Only if the same decision applies on this machine.** On the reference machine Krish
 will not use OneDrive again; it exists as cloud storage (web) only.
@@ -95,7 +95,7 @@ foreach ($n in 'Desktop','Personal','My Pictures','My Music','My Video',
 
 For each folder still pointing into OneDrive:
 
-1. **Check for cloud-only placeholders first** — attribute `0x400000`
+1. **Check for cloud-only placeholders first**: attribute `0x400000`
    (`RECALL_ON_DATA_ACCESS`). With sync disabled they cannot hydrate; moving them
    creates dead stubs. Decide explicitly with Krish: leave, fetch from the web, or delete.
 2. Confirm the local counterpart does **not** already exist, or you are merging two
@@ -103,14 +103,14 @@ For each folder still pointing into OneDrive:
 3. `Move-Item` the folder out, then repoint **both** registry keys:
    `User Shell Folders` (as `ExpandString`, e.g. `%USERPROFILE%\Desktop`) **and** the
    legacy `Shell Folders` (as `String`, fully expanded).
-4. `Stop-Process -Name explorer -Force` — the change is invisible to running apps until
+4. `Stop-Process -Name explorer -Force`: the change is invisible to running apps until
    Explorer restarts.
 
 Verify all six user folders now resolve locally before moving on.
 
 ---
 
-## Phase 2 — Reclaim space
+## Phase 2: Reclaim space
 
 Measure before deleting. On the reference machine the space was **not** where anyone
 expected. Check these in order:
@@ -119,13 +119,13 @@ expected. Check these in order:
 |---|---|---|
 | `~\.codex\sessions\*.jsonl` | Codex session transcripts | **Yes, older than ~7 days.** Nothing prunes these. A single runaway session wrote ~20 files at **2 GB each**. Cost: `codex resume` on old sessions stops working. |
 | `%LOCALAPPDATA%\Google\DriveFS\<acct>\content_cache` | Drive file cache | **Yes.** Independent of the metadata sqlite DBs beside it, so the index survives and only content re-downloads. Quit Drive first. |
-| `%LOCALAPPDATA%\CoreAIPlatform.00` | **Windows Recall** screenshot store | Yes — see below. Check whether Recall is capturing at all. |
+| `%LOCALAPPDATA%\CoreAIPlatform.00` | **Windows Recall** screenshot store | Yes: see below. Check whether Recall is capturing at all. |
 | `%LOCALAPPDATA%\npm-cache`, `~\.cache`, `ms-playwright`, `pnpm-cache`, `pip\Cache` | Rebuildable dev caches | Yes. Cost: slower next install. |
 | `%TEMP%`, `C:\Windows\Temp`, `SquirrelTemp`, `CrashDumps`, `*-updater` | Pure garbage | Yes. |
 | `C:\` stray dirs | Installer/PUP leftovers | Inspect first; some are bundled-adware residue. |
 
 Google Drive must be stopped before clearing its cache, and it unmounts its drive
-letters when it quits — expect them to disappear and come back:
+letters when it quits: expect them to disappear and come back:
 
 ```powershell
 $exe = (Get-Process GoogleDriveFS -EA 0 | Select -First 1).Path
@@ -148,7 +148,7 @@ Disable-WindowsOptionalFeature -Online -FeatureName Recall -NoRestart
 
 ---
 
-## Phase 3 — De-sprawl the profile root
+## Phase 3: De-sprawl the profile root
 
 ### The rule
 
@@ -180,7 +180,7 @@ git -C "$d" remote get-url origin                       # NO REMOTE = nothing is
 git -C "$d" status --porcelain                          # uncommitted work
 ```
 
-- Checking only the current branch's ahead-count is **not sufficient** — it misses
+- Checking only the current branch's ahead-count is **not sufficient**: it misses
   every other local branch.
 - A repo with **no origin** must never be deleted casually. Nothing about it exists
   anywhere else.
@@ -194,7 +194,7 @@ git -C "$d" status --porcelain                          # uncommitted work
 
 `git branch --merged` misses squash-merged branches. Two reliable signals:
 
-- `git branch -vv` showing `[origin/<name>: gone]` — the remote branch was deleted,
+- `git branch -vv` showing `[origin/<name>: gone]`: the remote branch was deleted,
   which in this workflow means the PR merged.
 - **Authoritative:** ask GitHub. `gh pr list --head <branch> --state all --json number,state,mergedAt`
 
@@ -202,11 +202,11 @@ Do **not** verify by grepping commit messages. `git log --grep` searches commit
 *bodies* too and squash merges reword subjects, so it produces confident false matches
 in both directions. On the reference machine that method wrongly reported four branches
 as merged when their PRs were actually **closed** (their content had landed via
-different PRs — which only the content check revealed).
+different PRs: which only the content check revealed).
 
 ---
 
-## Phase 4 — Prevention (the part that makes it stick)
+## Phase 4: Prevention (the part that makes it stick)
 
 A rule written in a card is advice. On the reference machine the card already said
 "never write loose files into the profile root" and 109 files accumulated anyway.
@@ -224,7 +224,7 @@ hooks; do not replace the array.**
   "command": "node C:/Users/<you>/.claude/hooks/guard-profile-root.mjs" }
 ```
 
-**Use forward slashes.** See Gotcha 1 — this is not cosmetic.
+**Use forward slashes.** See Gotcha 1: this is not cosmetic.
 
 It blocks: `Write` to the root; `git clone` / `touch` / `mkdir` / `cp` / `mv` /
 redirections targeting the root; and any file-producing command whose **cwd is the
@@ -232,7 +232,7 @@ root**. It allows: dotfiles, standard user folders, editing files already at the
 read-only commands at the root, and root paths appearing inside heredoc bodies (data,
 not writes).
 
-Verify with a test suite before trusting it, and then verify it actually *fires* —
+Verify with a test suite before trusting it, and then verify it actually *fires*:
 those are different things (Gotchas 1 and 2).
 
 ### 4b. Codex
@@ -245,7 +245,7 @@ Codex has no user-definable tool-interception hook. Two things you *can* do:
   **Back up `config.toml` first.**
 - Update `~/.codex/AGENTS.md` and `<PROFILE>\AGENTS.md` (keep them identical) with the
   routing rule *and* an explicit "never operate from the profile root" instruction.
-  Check the venture list is current — the reference machine's copy still named two
+  Check the venture list is current: the reference machine's copy still named two
   ventures retired months earlier.
 
 ### 4c. Cursor
@@ -273,7 +273,7 @@ Run the exact command by hand once to confirm the node path resolves.
 
 ---
 
-## Phase 5 — Confirm health
+## Phase 5: Confirm health
 
 ```powershell
 Get-PhysicalDisk | Select FriendlyName,HealthStatus,OperationalStatus
@@ -287,13 +287,13 @@ Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servi
 Interpreting the results:
 
 - **`ImageHealthState = Repairable`** → run `Repair-WindowsImage -Online -RestoreHealth`.
-  If it stays `Repairable`, check for a pending reboot — **CBS refuses to finish
+  If it stays `Repairable`, check for a pending reboot: **CBS refuses to finish
   servicing while `C:\Windows\WinSxS\pending.xml` exists**, so the repair cannot
   complete. Reboot, then re-check, then repair again if needed. Removing an optional
   feature (e.g. Recall) creates exactly this state.
 
 - **`CheckHealth` and `RestoreHealth` both lie about this; only `ScanHealth` inspects.**
-  `-CheckHealth` reads a *recorded flag* from a previous scan — it examines nothing.
+  `-CheckHealth` reads a *recorded flag* from a previous scan: it examines nothing.
   Worse, `-RestoreHealth` returns `Healthy` and sets that flag **even when it repaired
   nothing**. On the reference machine `RestoreHealth` returned `Healthy`, `CheckHealth`
   then agreed, and `-ScanHealth` (a real scan) still reported `Repairable`. The CBS log
@@ -314,7 +314,7 @@ Interpreting the results:
 
 ---
 
-## Gotchas — each of these cost real time
+## Gotchas: each of these cost real time
 
 1. **Hook commands run through Git Bash, where `\` is an escape character.**
    `node C:\Users\me\.claude\hooks\x.mjs` becomes `node C:Usersme.claudehooksx.mjs`,
@@ -327,7 +327,7 @@ Interpreting the results:
    attempt the thing it should block, or have it append to a sentinel file and check.
    Config changes may also need the settings watcher to reload.
 
-3. **OneDrive re-enables its own autostart.** Removing the `Run` key is not enough — it
+3. **OneDrive re-enables its own autostart.** Removing the `Run` key is not enough: it
    recreates it (plus a second `Microsoft.Lists` entry) and refreshes
    `AutoStartEnabled`. Only the Group Policy kill switch holds.
 

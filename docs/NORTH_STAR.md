@@ -4,6 +4,8 @@ Status: Current
 Owner: Krish Raja
 Last verified: 2026-10-18
 
+Serves: the Ikigai, through his family's lived memory: their photos and videos file, verify and name themselves, so he never has to.
+
 > By 16 November 2026, every new photo and video Krish takes lands in the library on its own within a week, with nothing to remember.
 >
 > By 29 March 2027, every old photo album and VHS tape is digitised into it, with nothing lost.
