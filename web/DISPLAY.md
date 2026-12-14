@@ -1,0 +1,46 @@
+# Private photo display
+
+Stage 13 owns the display album. Migration `0023_display_albums.sql` starts empty. The index writer, classifications, face assignments and originals stay unchanged. A display grant permits reading one selection. It cannot curate it, search the archive or open an ordinary archive page.
+
+## Owner setup
+
+1. Test the migration on a synthetic database first. Applying it to a hosted database, changing permissions, provisioning credentials or enabling a display requires separate owner approval.
+2. For an approved installation, generate 32 random bytes in a secret manager and encode as base64url without padding. Give the raw token only to the consuming **server**. In the private database create one `display_albums` row with the lowercase SHA-256 hex digest of the encoded token in `token_sha256` and an explicit short expiry in `expires_at`. Store the returned UUID as the expected album ID in the consuming server's private settings. Set the optional `DISPLAY_ALBUM_ID` on the archive server to that same UUID. If it is empty, the photo viewer stays unchanged.
+3. Never put tokens, photo hashes, Drive links, owner addresses or request bodies in logs, public fixtures, analytics or screenshots. The archive uses its existing `SESSION_SECRET`, `SESSION_VERSION`, `ACCESS_ADMIN_EMAIL`, database and media settings.
+4. For revocation set `revoked_at` on that album. A credential replacement requires a fresh digest and expiry. Keep the old grant disabled until a separately approved replacement is ready. To roll back the integration, revoke the grant, purge the display cache, disable its consumer and restore the previous web deployment. Unused tables can stay private and empty.
+
+## Owner controls
+
+On a trusted desktop, sign in with the owner email. If the browser was already signed in, sign out and sign in again. The editor closes ten minutes after verification. Keep this session off the shared display.
+
+1. Find the picture you want. Open **About this photo** and choose **Display album**. This link appears on desktop for eligible owner sessions, on photos only.
+2. Check the whole picture. A caption and date are optional. Choose **Approve for display**. The confirmation appears after the album is read back.
+3. For approved portraits, **Copy portrait ID** copies only the opaque display identifier. If copying is unavailable, select the ID field and copy it manually. Paste that value in the private contact settings.
+4. Open `/display` to review the album one photo at a time. Choose **Remove from display**, then **Yes, remove it**, to withdraw approval. The original stays in the archive. **Cancel** leaves the photo in place.
+
+### Integration details
+
+- Sign in afresh by the normal email flow for the configured owner. The owner session permits curation for ten minutes while the account remains enabled. A name switch or normal session refresh loses that privilege. A shared display name grants nothing.
+- Offer approval only for a visible still. Never copy an automatically produced description or guess a date.
+- Call `POST /api/display-album?albumId=<uuid>` with same-origin credentials, `Content-Type: application/json` and a body of `{hash, caption?, date?}`. Send the current archive photo hash privately. A caption may contain up to 120 characters and a date label up to 32. A successful result contains `{id}`. Repeating this for the same picture updates the approval in place. Omitted labels are cleared. The maximum is 500 approvals per album.
+- Use `GET` at the same URL to list approvals. Each entry has `id`, `hash`, `caption` and `date`. If the photo is no longer eligible, only the approval ID is populated. Show **Unavailable** and allow removal. For **Remove from display**, send same-origin `DELETE` with JSON `{id}` and refresh the list. Removing approval never deletes or hides an archive original.
+- Denied access returns 404. A cross-origin write returns 403. Invalid fields, oversized requests and incorrect content types return 400, 413 and 415. Use plain text rendering for all labels.
+
+## Server reader
+
+Send `Authorization: Bearer <token>` and `X-Display-Album: <expected UUID>` on both routes. Validate the returned album ID as well. Use HTTPS and never forward credentials or upstream headers to the browser.
+
+| GET route | Response |
+| --- | --- |
+| `/api/slideshow?limit=20&cursor=<opaque>` | JSON with `albumId`, `revision`, `items`, `nextCursor`. Omit cursor on page one. Limit defaults to 20, maximum 40. |
+| `/api/slideshow/image/<id>` | A private JPEG with long side at most 1600 pixels, using the archive's rotation and resizing path. |
+
+Each item contains an opaque UUID `id` and nullable `caption`, `date`, `aspectRatio`. The revision covers all currently eligible items and their turns, even beyond the page. The server rechecks the grant, explicit approval, index binding and current `photos.visible` for each image, including after waiting for storage. The archive writer remains responsible for detecting upstream changes. No endpoint accepts a raw photo hash as a display ID.
+
+- On 401 clear the display and all locally held photos. A 404 means the album binding or image is unavailable. Remove the affected item immediately and refresh the manifest.
+- On 409 discard the stale cursor and begin a fresh manifest. A successful empty manifest clears every item. Compare revisions on synchronisation, including while paused, and invalidate the current picture, pending decodes, preloads and cache on change. Never merge across revisions.
+- On 429 back off. The shared allowance is 120 reads per album per minute. On 503 treat the service as temporarily unavailable. Responses use `private, no-store`. Any consented offline storage needs a separate, short, bounded lease and local protection.
+
+## Synthetic checks
+
+Run `npm test`, `npm run typecheck` and `npm run build` in `web/`. To repeat the isolated SQL and handler check, make a local copy of `@electric-sql/pglite` 0.5.8 available via the optional test-only `DISPLAY_TEST_PGLITE` module path and run `node --import tsx scripts/check-display.cjs`. It applies 0023 twice in memory on a minimal schema, substitutes synthetic bytes and never uses a live database. With `CHROME_PATH` set to a local Chromium executable, `node scripts/check-display-ui.cjs` renders the actual editor with an in-memory test image and intercepted routes, exercises approval, ID copying, cancellation and removal, and checks fit at three desktop sizes. The full pgvector migration sequence and browser flows in [README](README.md) remain additional checks.

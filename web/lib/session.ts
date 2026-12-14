@@ -42,6 +42,19 @@ export async function sign(who?: string, via?: string): Promise<string> {
   return mint({ v: version(), ...(who ? { who } : {}), ...(via ? { via } : {}) }, MAX_AGE);
 }
 
+// A short-lived curation claim inside a regular email session. Display names
+// alone can change freely and never confer this permission.
+export async function signCurator(who: string, display: string): Promise<string> {
+  return mint({ v: version(), who, via: "email", display }, MAX_AGE);
+}
+
+export async function verifyCurator(token: string | undefined, expected: string): Promise<boolean> {
+  const s = await verify(token);
+  if (s?.via !== "email" || !s.who || !expected) return false;
+  const age = Math.floor(Date.now() / 1000) - s.iat;
+  return age >= 0 && age < 600 && (await read(token))?.display === expected;
+}
+
 // One person signed out, everyone else left in (Krish, 2026-10-24: "log Krish
 // out. Keep Bharti logged in"): SESSION_SIGNED_OUT lists name=unix-seconds
 // pairs ("Krish=1761300000"), and a session for that name signed before that

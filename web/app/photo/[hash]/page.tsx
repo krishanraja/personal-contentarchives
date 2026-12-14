@@ -4,6 +4,7 @@ import { photo } from "@/lib/data";
 import { asMedia, clock } from "@/lib/search";
 import { dayText as day, whenText as when } from "@/lib/when";
 import PhotoView from "./PhotoView";
+import { displayAccess } from "@/lib/display-access";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function Photo({ params, searchParams }: { params: Promise<
     <>
       <Bar title={p.media === "video" ? "Video" : "Photo"} back={{ href: back, label: type === "video" ? "Back to videos" : type === "photo" ? "Back to photos" : q ? "Back to results" : "Back to Find" }} />
       <main className="page">
-        <PhotoView q={q} type={type} p={{
+        <PhotoView curate={p.media === "photo" && !!(await displayAccess())} q={q} type={type} p={{
           hash: p.hash, alt: p.description || "A family photo", people: p.people, where, when: when(p),
           what: p.description || null, video: p.media === "video", play: p.play, length: clock(p.seconds),
           sameDay: p.sameDay, sameDayPlace: p.sameDayPlace, dayText: p.taken_at ? day(p.taken_at) : null, turn: p.turn ?? 0,

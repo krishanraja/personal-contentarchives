@@ -26,7 +26,7 @@ type Last = { id: string; text: string; undo: () => void };
 // family's answer wins everywhere, and only on this photograph. Previous and
 // Next turn through the photos the search found. Nothing scrolls (2026-10-05):
 // on a cramped screen the panel squeezes (components/Squeeze, globals.css).
-export default function PhotoView({ p, q, type = null }: { p: P; q: string; type?: Media | null }) {
+export default function PhotoView({ p, q, type = null, curate }: { curate: boolean; p: P; q: string; type?: Media | null }) {
   const [mode, setMode] = useState<Mode>("view");
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -223,6 +223,7 @@ export default function PhotoView({ p, q, type = null }: { p: P; q: string; type
                 {p.what && <div><h3>What</h3><p className="what" ref={what}>{p.what}</p></div>}
               </div>
               <div className="stack" style={{ gap: 8, flex: "none" }}>
+                {curate && !p.video && <Link className="btn small album-link" prefetch={false} href={"/display?photo=" + encodeURIComponent(p.hash)}>Display album</Link>}
                 <button className="btn block quiet small" onClick={() => setSure(true)}><Eye /> This {noun} shouldn&apos;t be here</button>
               </div>
             </>

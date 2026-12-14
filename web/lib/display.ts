@@ -1,0 +1,90 @@
+import { createHash } from "node:crypto";
+import { sql } from "./db";
+import { photoBytes } from "./media";
+
+export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+export const MAX_ITEMS = 500;
+export const privateHeaders = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
+export const unavailable = (status: number) => new Response(null, { status, headers: privateHeaders });
+export const json = (body: unknown) => Response.json(body, { headers: privateHeaders });
+const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export type DisplayRow = {
+  id: string; caption: string | null; date_label: string | null;
+  drive_id: string; md5: string | null; turn: number; width: number | null; height: number | null;
+};
+
+function item(p: DisplayRow) {
+  const w = p.width || 0, h = p.height || 0;
+  return { id: p.id, caption: p.caption, date: p.date_label,
+    aspectRatio: w > 0 && h > 0 ? (p.turn % 180 ? h / w : w / h) : null };
+}
+
+// A cursor is tied to the whole approved, currently visible set. Removing or
+// hiding a photo outside this page invalidates even the first page's revision.
+export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchParams) {
+  if (rows.length > MAX_ITEMS) return unavailable(503);
+  const raw = params.get("limit") ?? "20";
+  if (!/^[1-9]\d?$/.test(raw) || Number(raw) > 40) return unavailable(400);
+  const limit = Number(raw);
+  const revision = digest(JSON.stringify([albumId, rows]));
+  let offset = 0;
+  const cursor = params.get("cursor");
+  if (cursor !== null) {
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cursor)) return unavailable(400);
+    const [rev, pos, extra] = Buffer.from(cursor, "base64url").toString().split(":");
+    if (extra !== undefined || !/^[1-9]\d{0,2}$/.test(pos || "")) return unavailable(400);
+    offset = Number(pos);
+    if (rev !== revision || offset >= rows.length) return unavailable(409);
+  }
+  const next = offset + limit;
+  const nextCursor = next < rows.length ? Buffer.from(revision + ":" + next).toString("base64url") : null;
+  return json({ albumId, revision, items: rows.slice(offset, next).map(item), nextCursor });
+}
+
+export async function slideshow(req: Request, id?: string) {
+  if (req.method !== "GET") return unavailable(405);
+  const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(req.headers.get("authorization") || "");
+  if (!bearer) return unavailable(401);
+  if (id !== undefined && !uuid.test(id)) return unavailable(404);
+  const key = digest(bearer[1]);
+  const expected = req.headers.get("x-display-album");
+  try {
+    const db = sql();
+    // One atomic rate counter for this reader across server instances. A read
+    // can update only its own quota, never approvals or the media index.
+    const [album] = await db`update display_albums
+      set rate_count = case when rate_minute = date_trunc('minute', now()) then rate_count + 1 else 1 end,
+          rate_minute = date_trunc('minute', now())
+      where token_sha256 = ${key} and revoked_at is null and expires_at > now()
+      returning id, rate_count`;
+    if (!album) return unavailable(401);
+    if (album.rate_count > 120) return unavailable(429);
+    if (expected !== null && album.id !== expected) return unavailable(404);
+
+    const read = () => db<DisplayRow[]>`
+      select d.id, d.caption, d.date_label, d.drive_id, d.md5, d.turn, d.width, d.height
+      from display_eligible d join display_albums a on a.id = d.album_id
+      where a.id = ${album.id} and a.token_sha256 = ${key}
+        and a.revoked_at is null and a.expires_at > now()
+        and (${id ?? null}::uuid is null or d.id = ${id ?? null}::uuid)
+      order by d.id limit ${MAX_ITEMS + 1}`;
+    const rows = await read();
+    if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams);
+    const p = rows[0];
+    if (!p) return unavailable(404);
+    const bytes = await photoBytes(p.drive_id, "photo", "v", p.turn);
+    if (!bytes) return unavailable(503);
+    // Even a storage cache hit needs current approval. The file may have
+    // been hidden, replaced, turned or removed while awaiting its bytes.
+    const [still] = await read();
+    if (!still || still.drive_id !== p.drive_id || still.md5 !== p.md5 || still.turn !== p.turn)
+      return unavailable(404);
+    return new Response(new Uint8Array(bytes), {
+      headers: { ...privateHeaders, "content-type": "image/jpeg" },
+    });
+  } catch {
+    // Driver/provider messages may contain addresses, identifiers or URLs.
+    return unavailable(503);
+  }
+}

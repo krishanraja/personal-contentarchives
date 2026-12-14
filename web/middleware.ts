@@ -21,6 +21,10 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(new URL("/", req.url));
     }
   }
+  // Only these two read paths authenticate with a scoped bearer instead.
+  // They reject browser sessions and verify the token against the database.
+  if (req.method === "GET" && (pathname === "/api/slideshow" ||
+      /^\/api\/slideshow\/image\/[0-9a-f-]{36}$/.test(pathname))) return NextResponse.next();
   if (OPEN.some((re) => re.test(pathname))) return NextResponse.next();
   const s = await verify(req.cookies.get(COOKIE)?.value);
   const api = pathname.startsWith("/api/") || pathname.startsWith("/img/") || pathname.startsWith("/face/")
