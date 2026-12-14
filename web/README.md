@@ -192,6 +192,10 @@ TEST_PG_DSN=postgresql://... python tests/test_app_cloud.py   # from the repo ro
   access is **Restricted**.
 - Retire Bharti's claude.ai artifact game, so two front ends never answer the same faces.
 
+## Private display albums
+
+See [DISPLAY.md](DISPLAY.md) for the separate owner and read-only routes, setup, privacy rules and verification. No grant is created by default.
+
 ## Safety, in one place
 
 - One nudity rule, `nudity_hold()`, used by the cloud writer, the optional seed

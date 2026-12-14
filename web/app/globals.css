@@ -652,3 +652,21 @@ a:has(> .pressed) { position: relative; }
 @container screen (max-height: 600px) {
   .spell-side img, .spell-noface { width: 48px; height: 48px; }
 }
+
+/* Owner curation is a separate desktop task. Keep the photo whole. */
+.btn.album-link { display: none; }
+@container screen (min-width: 760px) and (min-height: 560px) {
+  .btn.album-link { display: inline-flex; }
+}
+.page.display-owner { max-width: 1120px; }
+.album-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 410px); gap: 24px;
+  min-height: 0; height: 100%; align-items: center; }
+.album-work > .card { align-self: center; min-width: 0; gap: 10px; }
+.album-photo { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: var(--r); }
+.album-nav { align-items: center; text-align: center; gap: 6px; }
+.album-caption { overflow-wrap: anywhere; }
+.album-work [role="status"]:empty { display: none; }
+@container screen (max-width: 759px) {
+  .page.display-owner { justify-content: start; }
+  .album-work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; gap: 10px; }
+}
