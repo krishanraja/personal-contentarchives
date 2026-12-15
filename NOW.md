@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/contentarchives
 product: contentarchives
-as_of: 2026-12-01
-head: 5f24696
+as_of: 2026-12-15
+head: 2c2f3a6
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,14 +30,14 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-01)
+## Where it is right now (as of 2026-12-15)
 
 <!-- north-star-state {"week_of": "2026-10-26", "week_target": 25.0, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured yet, against 25% this week, on the way to 100% by 16 November 2026. A bold swing every day; work that does not move the number waits.
 
 Lifecycle: building.
 
-- **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
-- **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and whether a scheduled run has completed is unverified from the code. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
+- **A private, revocable display album is built and its migration `0023` is applied, with nothing approved yet** (`2a23e02`, `web/DISPLAY.md`, `stages/13_app/STAGE.md`): one time-limited grant is configured with zero approved items, so nothing is shown. Whether production routes work after release is unverified.
+- **The family app is live at archives.krishraja.com**, new people sign in on their own by emailed link and code and only Krish's 'no' stops someone (`92edf98`, `web/lib/access.ts`), lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and whether a scheduled run has completed is unverified from the code. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
 - **The app and its database live in London** (Krish, 2026-10-12): Vercel `lhr1`, Supabase eu-west-2. Whether `archives-move.yml` ran and its counts matched, and whether a full independent moderation audit has completed, are unverified from the code.
 - **The library answers in words and events**: 85,368 descriptions embedded, 1,388 events; `place` (52%) and `date_taken` (56%) are the two axes it still cannot see (`40cd00c`, `a9d4da7`, `d983a8f`).
 - **The cloud mirror was re-proven by mount**: 444 of 444 sampled files matched their md5 (`d38e973`); library 85,480 files / 926.5 GB on D: and Drive, zero duplicate content, chronology one level deep and split Personal/Communal.
@@ -47,18 +47,19 @@ Lifecycle: building.
 
 ## What changed recently
 
+- 2026-12-14 **Krish's family needed a way to show a few photos on a display without opening the archive, so a private album was built that can only be read, never searched or curated, by its grant** (`2a23e02`, migration `0023_display_albums.sql`, `web/DISPLAY.md`). Only the owner, signed in afresh, can approve individual stills, and for ten minutes; the grant expires and can be revoked; denied access returns 404. The session note: 121 tests, type checking, production build and the 24-file migration sequence passed; the migration is applied with both client roles denied.
 - the North Star now names what it serves above it (the Serves line Krish approved on 2026-11-29), so the auditor's vision check can trace its number to the Ikigai or the priority ladder. (2026-11-29)
 - Documentation brought up to date with the code: README now says what the repository does for Krish and its place in his second brain, and indexes the North Star, capture routes, learnings register and harness context; em dashes taken out of the living docs (README, ARCHITECTURE, PRODUCT, ORGANISING, MACHINE-HYGIENE, the machine-hygiene README); 68 decorative banner comment lines across 22 code files reduced to plain comments, with no change to behaviour. Every documented python command and flag resolves; the remaining unresolved paths are runtime files on the library machine, scripts kept outside the repository, other repositories' paths and dated history. (2026-11-29)
 - tools/track.py now reads the nightly writer's newest drive-sync receipt into STATE.json as cloud_run (numbers only, "not checked" without the ARCHIVES_ pair, never zeros), pinned by tests/test_track_cloud_run.py; docs/CAPTURE.md sets out how a new capture is meant to reach the Personal folder, every route proposed. (2026-11-29)
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-11-29): none from this change.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): reload Home and check the three pinned faces (Krish, Jyoti, Bhasker); migration `0022` is applied live.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): sign in once from a fresh address to confirm the link email arrives.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
-- Waiting on Krish (as of 2026-12-01, from the 2026-09-11 list in `RESUME.md`; no non-steward commit since 2026-10-31): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
+- Next (2026-12-14, from the session note): verify the production display routes and owner controls after release; approve individual stills privately; renew or revoke the grant before it expires.
+- Waiting on Krish (as of 2026-12-15, nothing in the 2026-12-14 display work touches it, so unchanged from the 2026-10-29 record): reload Home and check the three pinned faces (Krish, Jyoti, Bhasker); migration `0022` is applied live.
+- Waiting on Krish (as of 2026-12-15, nothing in the 2026-12-14 display work touches it, so unchanged from the 2026-10-29 record): sign in once from a fresh address to confirm the link email arrives.
+- Waiting on Krish (as of 2026-12-15, nothing in the 2026-12-14 display work touches it, so unchanged from the 2026-10-29 record): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
+- Waiting on Krish (as of 2026-12-15, nothing in the 2026-12-14 display work touches it, so unchanged from the 2026-10-29 record): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
+- Waiting on Krish (as of 2026-12-15, from the 2026-09-11 list in `RESUME.md`; no commit since touches it): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
 - North Star check (2026-11-29): holds.
 
 ## Read next

@@ -10,6 +10,11 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-15
+
+- re-stamped NOW.md (`as_of`, `head` 2c2f3a6) and folded the 2026-12-14 private display album into it by hand (audit rule `unreconciled`): the closeout note `now-notes/2026-12-14-private-display.md` stays because its North Star line is not in the required form, so the fold refused it; its owner should reword it to `North Star check (2026-12-14): holds.` or `recalibration proposed`. No document moved.
+- left: audit warning `north_star_check` (check dated 2026-11-29); only a session that re-reads the North Star can re-date it, and the steward never writes `holds`.
+
 ## 2026-11-29
 
 - re-stamped NOW.md (`as_of`); no non-steward commit since `b15bd18`. No document moved.
