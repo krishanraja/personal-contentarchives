@@ -30,6 +30,8 @@ On a trusted desktop, sign in with the owner email. If the browser was already s
 
 Send `Authorization: Bearer <token>` and `X-Display-Album: <expected UUID>` on both routes. Validate the returned album ID as well. Use HTTPS and never forward credentials or upstream headers to the browser.
 
+A reader can require at least one named person by sending `X-Display-People: named` on **both** requests. Check for the same response header before accepting a manifest or image. The live `photo_people` view supplies membership, including corrections. Group photos qualify. Blank names and unknown labels do not. The reader receives no extra person data. Approvals and current visibility still apply, including after loading the bytes. An empty filtered manifest is valid. Other filter values return 400. Omitting the header preserves the original display behaviour.
+
 | GET route | Response |
 | --- | --- |
 | `/api/slideshow?limit=20&cursor=<opaque>` | JSON with `albumId`, `revision`, `items`, `nextCursor`. Omit cursor on page one. Limit defaults to 20, maximum 40. |

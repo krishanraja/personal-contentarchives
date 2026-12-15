@@ -56,8 +56,39 @@ describe("a read-only album", () => {
     db.mockResolvedValueOnce([scope]).mockResolvedValueOnce([row]);
     const response = await list(request());
     expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.has("x-display-people")).toBe(false);
     expect(await response.json()).toEqual({ albumId, nextCursor: null, revision: expect.stringMatching(/^[0-9a-f]{64}$/),
       items: [{ id, caption: "A picnic", date: null, aspectRatio: 0.75 }] });
+  });
+
+  it("rejects unknown people filters without serving the unfiltered album", async () => {
+    for (const mode of ["", "all", "named, named"]) {
+      const req = new Request(url, { headers: { ...auth, "X-Display-People": mode } });
+      expect((await list(req)).status).toBe(400);
+      expect((await image(req, { params: Promise.resolve({ id }) })).status).toBe(400);
+    }
+    expect(db).not.toHaveBeenCalled();
+    expect(photo).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges only successful filtered reads and checks eligibility again after loading", async () => {
+    const req = new Request(url, { headers: { ...auth, "X-Display-People": "named" } });
+    const pixels = () => image(req, { params: Promise.resolve({ id }) });
+    db.mockResolvedValueOnce([scope]).mockResolvedValueOnce([]);
+    const empty = await list(req);
+    expect(empty.headers.get("x-display-people")).toBe("named");
+    expect((await empty.json()).items).toEqual([]);
+    photo.mockResolvedValue(Buffer.from("test bytes"));
+    db.mockResolvedValueOnce([scope]).mockResolvedValueOnce([row]).mockResolvedValueOnce([]);
+    const lost = await pixels();
+    expect(lost.status).toBe(404);
+    expect(lost.headers.has("x-display-people")).toBe(false);
+    expect(await lost.text()).toBe("");
+    db.mockResolvedValueOnce([scope]).mockResolvedValueOnce([row]).mockResolvedValueOnce([row]);
+    const kept = await pixels();
+    expect(kept.headers.get("x-display-people")).toBe("named");
+    expect(kept.headers.get("content-type")).toBe("image/jpeg");
+    expect(await kept.text()).toBe("test bytes");
   });
 
   it("restarts pagination on any visibility or metadata change, even on another page", async () => {
@@ -67,6 +98,7 @@ describe("a read-only album", () => {
     const q = "cursor=" + nextCursor;
     expect((await page(rows, q).json()).items[0].id).toBe(albumId);
     expect(page([row], q).status).toBe(409);
+    expect(manifest(albumId, rows, new URLSearchParams(q), true).status).toBe(409);
     expect(page([{ ...row, turn: 0 }, rows[1]], q).status).toBe(409);
     expect(page(rows, "limit=41").status).toBe(400);
     expect(page(rows, "cursor=***").status).toBe(400);
@@ -87,6 +119,7 @@ describe("a read-only album", () => {
     expect(await result.text()).toBe("test bytes");
     expect(photo).toHaveBeenCalledWith(row.drive_id, "photo", "v", 90);
     expect(result.headers.get("etag")).toBeNull();
+    expect(result.headers.has("x-display-people")).toBe(false);
     expect(result.headers.get("cache-control")).toContain("no-store");
     db.mockRejectedValueOnce(new Error("private error"));
     expect(await (await read()).text()).toBe("");
