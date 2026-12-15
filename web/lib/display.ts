@@ -5,6 +5,8 @@ import { photoBytes } from "./media";
 export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 export const MAX_ITEMS = 500;
 export const privateHeaders = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
+const peopleHeader = "x-display-people";
+const namedHeaders = { ...privateHeaders, [peopleHeader]: "named" };
 export const unavailable = (status: number) => new Response(null, { status, headers: privateHeaders });
 export const json = (body: unknown) => Response.json(body, { headers: privateHeaders });
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -22,12 +24,12 @@ function item(p: DisplayRow) {
 
 // A cursor is tied to the whole approved, currently visible set. Removing or
 // hiding a photo outside this page invalidates even the first page's revision.
-export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchParams) {
+export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchParams, named = false) {
   if (rows.length > MAX_ITEMS) return unavailable(503);
   const raw = params.get("limit") ?? "20";
   if (!/^[1-9]\d?$/.test(raw) || Number(raw) > 40) return unavailable(400);
   const limit = Number(raw);
-  const revision = digest(JSON.stringify([albumId, rows]));
+  const revision = digest(JSON.stringify(named ? [albumId, "named", rows] : [albumId, rows]));
   let offset = 0;
   const cursor = params.get("cursor");
   if (cursor !== null) {
@@ -39,7 +41,8 @@ export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchP
   }
   const next = offset + limit;
   const nextCursor = next < rows.length ? Buffer.from(revision + ":" + next).toString("base64url") : null;
-  return json({ albumId, revision, items: rows.slice(offset, next).map(item), nextCursor });
+  return Response.json({ albumId, revision, items: rows.slice(offset, next).map(item), nextCursor },
+    { headers: named ? namedHeaders : privateHeaders });
 }
 
 export async function slideshow(req: Request, id?: string) {
@@ -47,6 +50,9 @@ export async function slideshow(req: Request, id?: string) {
   const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(req.headers.get("authorization") || "");
   if (!bearer) return unavailable(401);
   if (id !== undefined && !uuid.test(id)) return unavailable(404);
+  const people = req.headers.get(peopleHeader);
+  if (people !== null && people !== "named") return unavailable(400);
+  const named = people === "named";
   const key = digest(bearer[1]);
   const expected = req.headers.get("x-display-album");
   try {
@@ -62,26 +68,33 @@ export async function slideshow(req: Request, id?: string) {
     if (album.rate_count > 120) return unavailable(429);
     if (expected !== null && album.id !== expected) return unavailable(404);
 
+    // Use current family tags, never the search snapshot. Evaluate the live
+    // view once per read, even for a multi-page album, and never export names.
     const read = () => db<DisplayRow[]>`
+      with named_photos as materialized (
+        select distinct pp.hash from photo_people pp
+        where ${named}::boolean and name_key(pp.name) not in ('', 'unknown', 'unidentified', 'unidentifiable')
+      )
       select d.id, d.caption, d.date_label, d.drive_id, d.md5, d.turn, d.width, d.height
       from display_eligible d join display_albums a on a.id = d.album_id
       where a.id = ${album.id} and a.token_sha256 = ${key}
         and a.revoked_at is null and a.expires_at > now()
         and (${id ?? null}::uuid is null or d.id = ${id ?? null}::uuid)
+        and (not ${named}::boolean or exists (select 1 from named_photos n where n.hash = d.photo_hash))
       order by d.id limit ${MAX_ITEMS + 1}`;
     const rows = await read();
-    if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams);
+    if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams, named);
     const p = rows[0];
     if (!p) return unavailable(404);
     const bytes = await photoBytes(p.drive_id, "photo", "v", p.turn);
     if (!bytes) return unavailable(503);
     // Even a storage cache hit needs current approval. The file may have
-    // been hidden, replaced, turned or removed while awaiting its bytes.
+    // lost its last name, been hidden, replaced, turned or removed in flight.
     const [still] = await read();
     if (!still || still.drive_id !== p.drive_id || still.md5 !== p.md5 || still.turn !== p.turn)
       return unavailable(404);
     return new Response(new Uint8Array(bytes), {
-      headers: { ...privateHeaders, "content-type": "image/jpeg" },
+      headers: { ...(named ? namedHeaders : privateHeaders), "content-type": "image/jpeg" },
     });
   } catch {
     // Driver/provider messages may contain addresses, identifiers or URLs.

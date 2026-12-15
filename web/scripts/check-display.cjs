@@ -9,6 +9,11 @@ async function run(){
   const pg = new PGlite() // always in memory, never DATABASE_URL
   const load = (file) => readFileSync('supabase/'+file,'utf8')
   await pg.exec(load('test/shim.sql'))
+  // Keep synthetic membership mutable so the last name can disappear mid-read.
+  await pg.exec('create table photo_people (hash text, name text)')
+  const nameKey = load('migrations/0007_consensus.sql').match(/create or replace function name_key\(t text\)[\s\S]*?\$\$;/)
+  assert.ok(nameKey)
+  await pg.exec(nameKey[0])
   await pg.exec("create table photos (hash text primary key, drive_id text unique, md5 text, media text, hidden boolean default false, width int, height int, turn int default 0, visible boolean generated always as (drive_id is not null and not hidden) stored); create table access_people (email text primary key, status text);")
   await pg.exec(load('migrations/0023_display_albums.sql'))
   await pg.exec(load('migrations/0023_display_albums.sql'))
@@ -26,8 +31,8 @@ async function run(){
   const db = tag(pg)
   db.begin = fn => pg.transaction(async tx => fn(tag(tx)))
   require.cache[require.resolve('../lib/db.ts')] = {exports:{ sql:()=>db },loaded:true}
-  let fetches=0
-  require.cache[require.resolve('../lib/media.ts')] = {exports:{photoBytes: async()=>{fetches++;return Buffer.from('jpeg bytes')}},loaded:true}
+  let fetches=0, onFetch=null
+  require.cache[require.resolve('../lib/media.ts')] = {exports:{photoBytes: async()=>{fetches++;await onFetch?.();return Buffer.from('jpeg bytes')}},loaded:true}
   const { NextRequest } = require('next/server')
   const { verifiedEmailSession } = require('../lib/display-auth.ts')
   const { GET:ownerGet,POST,DELETE } = require('../app/api/display-album/route.ts')
@@ -36,7 +41,8 @@ async function run(){
   process.env.SESSION_SECRET = 'test-session-for-local-only'
   const session = await verifiedEmailSession('sam','admin@example.test')
   const change=(method,body,a=album)=>({GET:ownerGet,POST,DELETE})[method](new NextRequest('https://example.test/api/display-album?albumId='+a,{method,headers:{origin:'https://example.test','content-type':'application/json',cookie:'arch='+session},body:body?JSON.stringify(body):undefined}))
-  const req=(id)=>slideshow(new Request('https://example.test/api/slideshow',{headers:{authorization:'Bearer '+token,'x-display-album':album}}),id)
+  const req=(id,headers={})=>slideshow(new Request('https://example.test/api/slideshow',{headers:{authorization:'Bearer '+token,'x-display-album':album,...headers}}),id)
+  const named=id=>req(id,{'X-Display-People':'named'})
   assert.deepEqual((await (await req()).json()).items,[])
   const add = await change('POST',{hash:'testphoto',caption:'A picnic'})
   assert.equal(add.status,200)
@@ -49,24 +55,59 @@ async function run(){
   assert.equal(manifest.items[0].id,approved)
   assert.equal((await req(otherItem)).status,404)
   assert.equal(await (await req(approved)).text(),'jpeg bytes')
+
+  // A name elsewhere, a caption, and empty or placeholder tags do not qualify.
+  await pg.exec("insert into photo_people values ('testother','Test Elsewhere'),('testphoto',null),('testphoto',' '),('testphoto','???'),('testphoto','Unknown'),('testphoto','#unidentifiable')")
+  const empty = await named()
+  assert.equal(empty.headers.get('x-display-people'),'named')
+  assert.deepEqual((await empty.json()).items,[])
+  assert.equal((await named(approved)).status,404)
+  assert.equal((await named(otherItem)).status,404)
+  assert.equal(fetches,1)
+  await pg.exec("insert into photo_people values ('testphoto','Test One')")
+  const solo=await (await named()).json()
+  assert.deepEqual(solo.items,manifest.items)
+  assert.notEqual(solo.revision,manifest.revision)
+  await pg.exec("insert into photo_people values ('testphoto','Test Two')")
+  const group=await (await named()).json()
+  assert.deepEqual(group,solo)
+  assert.ok(!JSON.stringify(group).includes('Test One'))
+  const pixels=await named(approved)
+  assert.equal(pixels.headers.get('x-display-people'),'named')
+  assert.equal(await pixels.text(),'jpeg bytes')
+
+  // The post-fetch permission check must see the current set of names.
+  onFetch=()=>pg.exec("delete from photo_people where hash='testphoto'")
+  const removed=await named(approved)
+  onFetch=null
+  assert.equal(removed.status,404)
+  assert.equal(removed.headers.has('x-display-people'),false)
+  assert.equal(await removed.text(),'')
+  assert.deepEqual((await (await named()).json()).items,[])
+  assert.deepEqual(await (await req()).json(),manifest)
+  await pg.exec("insert into photo_people values ('testphoto','Test One')")
   for(const col of ['hidden=true', "md5='new'",'drive_id=null']){
     await pg.exec("update photos set "+col+" where hash='testphoto'")
     assert.equal((await req(approved)).status,404)
     assert.equal((await (await req()).json()).items.length,0)
+    assert.equal((await named(approved)).status,404)
+    assert.deepEqual((await (await named()).json()).items,[])
     assert.equal((await (await change('GET')).json()).items[0].hash,null)
     await pg.exec("update photos set hidden=false, md5='a1', drive_id='d1' where hash='testphoto'")
   }
   assert.equal((await change('DELETE',{id:approved})).status,200)
   assert.equal((await req(approved)).status,404)
-  assert.equal(fetches,1)
+  assert.equal((await named(approved)).status,404)
+  assert.equal(fetches,3)
   await pg.exec("update display_albums set revoked_at=now()")
   assert.equal((await req()).status,401)
+  assert.equal((await named()).status,401)
   for(const role of ['anon','authenticated']) {
     await pg.exec("set role "+role)
     for(const table of ['display_albums','display_items','display_eligible']) await assert.rejects(pg.query('select * from '+table), /permission denied/)
     await pg.exec("reset role")
   }
   await pg.close()
-  console.log("PASS in-memory PostgreSQL. 0023 applied twice; owner, idempotent add, video refusal, cross-album, approved bytes, hide, replace, unbind, hidden owner item, remove, revoke and role isolation.")
+  console.log("PASS in-memory PostgreSQL. 0023 applied twice; owner, idempotent add, video refusal, cross-album, named-only manifest and bytes, group, last name removed mid-read, legacy reads, hide, replace, unbind, hidden owner item, remove, revoke and role isolation.")
 }
 run().catch(e=>{console.error(e.message);process.exit(1)})
