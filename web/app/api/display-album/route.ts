@@ -6,6 +6,37 @@ import { COOKIE } from "@/lib/session";
 
 const label = (v: unknown, size: number) => v == null ||
   (typeof v === "string" && !!v.trim() && v.length <= size && !/[\u0000-\u001f\u007f]/.test(v));
+const photoKey = /^[\w:.-]{8,80}$/;
+
+async function review(req: NextRequest, albumId: string) {
+  const db = sql();
+  const [album] = await db`select named_batch_at is not null as batch, named_batch_closed
+    from display_albums where id = ${albumId} and revoked_at is null and expires_at > now()`;
+  if (!album) return unavailable(404);
+  if (album.batch) {
+    // Return one picture for review, not the entire addressable archive.
+    const wanted = req.headers.get("x-display-photo");
+    const raw = req.nextUrl.searchParams.get("position") ?? "0";
+    if (!/^\d{1,8}$/.test(raw) || (wanted !== null && !photoKey.test(wanted))) return unavailable(400);
+    const [row] = await db`with ordered as (
+        select i.id, row_number() over (order by i.id) - 1 as position, count(*) over () as total
+        from display_items i where i.album_id = ${albumId}
+      )
+      select i.id, d.photo_hash as hash, i.position::int, i.total::int
+      from ordered i left join display_eligible d on d.id = i.id
+      order by (d.photo_hash = ${wanted}::text) desc nulls last,
+        (i.position = least(${Number(raw)}::int, i.total - 1)) desc, i.position
+      limit 1`;
+    return json({ albumId, batch: true, total: row?.total ?? 0, position: row?.position ?? 0,
+      items: row ? [{ id: row.id, hash: row.hash, caption: null, date: null }] : [] });
+  }
+  // A hidden approval can be removed by id but exposes no photo details.
+  const rows = await db`select i.id, d.photo_hash as hash, d.caption, d.date_label as date
+    from display_items i left join display_eligible d on d.id = i.id
+    where i.album_id = ${albumId} order by i.id limit ${MAX_ITEMS}`;
+  return json({ albumId, items: rows, canBatch: !rows.length && !album.named_batch_closed &&
+    albumId === process.env.DISPLAY_ALBUM_ID });
+}
 
 async function curate(req: NextRequest) {
   const albumId = req.nextUrl.searchParams.get("albumId") || "";
@@ -13,13 +44,7 @@ async function curate(req: NextRequest) {
   try {
     if (!await mayCurate(req.cookies.get(COOKIE)?.value)) return unavailable(404);
     const db = sql();
-    if (req.method === "GET") {
-      // A hidden approval can be removed by id but exposes no photo details.
-      const rows = await db`select i.id, d.photo_hash as hash, d.caption, d.date_label as date
-        from display_items i left join display_eligible d on d.id = i.id
-        where i.album_id = ${albumId} order by i.id limit ${MAX_ITEMS}`;
-      return json({ albumId, items: rows });
-    }
+    if (req.method === "GET") return await review(req, albumId);
     if (req.headers.get("origin") !== req.nextUrl.origin) return unavailable(403);
     if (req.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return unavailable(415);
     const raw = await req.text();
@@ -27,20 +52,50 @@ async function curate(req: NextRequest) {
     let body;
     try { body = JSON.parse(raw); } catch { return unavailable(400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return unavailable(400);
-    if (req.method === "DELETE") {
+    const { action, hash, caption, date } = body;
+    if (action !== undefined) {
+      if (req.method !== "POST" || !["countNamed", "approveNamed", "withdrawNamed"].includes(action))
+        return unavailable(400);
+      if (albumId !== process.env.DISPLAY_ALBUM_ID) return unavailable(404);
+    } else if (req.method === "DELETE") {
       if (typeof body.id !== "string" || !uuid.test(body.id)) return unavailable(400);
-      await db`delete from display_items where album_id = ${albumId} and id = ${body.id}`;
-      return json({ ok: true });
-    }
-
-    const { hash, caption, date } = body;
-    if (typeof hash !== "string" || !/^[\w:.-]{8,80}$/.test(hash) ||
+    } else if (typeof hash !== "string" || !photoKey.test(hash) ||
         !label(caption, 120) || !label(date, 32)) return unavailable(400);
+
     return await db.begin(async tx => {
-      // Serialise additions against the same album, including double taps.
-      const [album] = await tx`select id from display_albums where id = ${albumId}
+      // One immutable view of the candidates from confirmation to insertion.
+      // All manual additions, removals and bulk choices lock the same grant.
+      await tx`set transaction isolation level repeatable read`;
+      const [album] = await tx`select id, named_batch_at, named_batch_closed from display_albums where id = ${albumId}
         and revoked_at is null and expires_at > now() for update`;
       if (!album) return unavailable(404);
+      if (req.method === "DELETE") {
+        const removed = await tx`delete from display_items where album_id = ${albumId} and id = ${body.id} returning id`;
+        if (removed.length) await tx`update display_albums set named_batch_closed = true where id = ${albumId}`;
+        return json({ ok: true });
+      }
+      if (action === "withdrawNamed") {
+        if (!album.named_batch_at || body.confirm !== true) return unavailable(409);
+        await tx`delete from display_items where album_id = ${albumId}`;
+        await tx`update display_albums set named_batch_at = null, named_batch_closed = true where id = ${albumId}`;
+        return json({ ok: true });
+      }
+      if (album.named_batch_at) return unavailable(409);
+      if (action === "countNamed" || action === "approveNamed") {
+        if (album.named_batch_closed ||
+          (await tx`select 1 from display_items where album_id = ${albumId} limit 1`).length) return unavailable(409);
+        const [selection] = await tx`select count(*)::int as count,
+            encode(sha256(convert_to(${albumId}::text || coalesce(
+              string_agg(json_build_array(hash, drive_id, md5)::text, ',' order by hash), ''), 'UTF8')), 'hex') as revision
+          from display_named_candidates`;
+        if (action === "countNamed") return json(selection);
+        if (!selection.count || body.count !== selection.count || body.revision !== selection.revision)
+          return unavailable(409);
+        await tx`insert into display_items (album_id, photo_hash, approved_drive_id, approved_md5)
+          select ${albumId}, hash, drive_id, md5 from display_named_candidates`;
+        await tx`update display_albums set named_batch_at = now() where id = ${albumId}`;
+        return json({ ok: true, count: selection.count });
+      }
       const [entry] = await tx`insert into display_items
         (album_id, photo_hash, approved_drive_id, approved_md5, caption, date_label)
         select ${albumId}, p.hash, p.drive_id, p.md5, ${caption?.trim() ?? null}, ${date?.trim() ?? null}
@@ -50,6 +105,10 @@ async function curate(req: NextRequest) {
           approved_drive_id = excluded.approved_drive_id, approved_md5 = excluded.approved_md5,
           caption = excluded.caption, date_label = excluded.date_label, approved_at = now()
         returning id`;
+      // An INSERT changes the item table only. Also version the locked
+      // grant so a concurrent repeatable-read approval cannot use a stale
+      // empty album or admit a 501st manual item after waiting on this lock.
+      if (entry) await tx`update display_albums set named_batch_closed = true where id = ${albumId}`;
       return entry ? json({ id: entry.id }) : unavailable(404);
     });
   } catch {

@@ -127,6 +127,27 @@ describe("a read-only album", () => {
 });
 
 describe("album curation", () => {
+  it("keeps the 500-item manual bound", () => {
+    const manual = Array.from({ length: 500 }, () => row);
+    expect(manifest(albumId, manual, new URLSearchParams()).status).toBe(200);
+    expect(manifest(albumId, [...manual, row], new URLSearchParams()).status).toBe(503);
+  });
+
+  it("binds named operations to a verified owner on the designated album and same origin", async () => {
+    const owner = await verifiedEmailSession("sam", "owner@example.test");
+    vi.stubEnv("DISPLAY_ALBUM_ID", albumId);
+    db.mockResolvedValue([{ ok: true }]);
+    const post = (action: string, token: string, album: string, origin: string) => POST(new NextRequest(
+      "https://example.test/api/display-album?albumId=" + album, { method: "POST",
+        headers: { ...auth, cookie: COOKIE + "=" + token, origin, "content-type": "application/json" },
+        body: JSON.stringify({ action, confirm: true }) }));
+    for (const action of ["countNamed", "approveNamed", "withdrawNamed"]) {
+      expect((await post(action, "", albumId, "https://example.test")).status).toBe(404);
+      expect((await post(action, owner, id, "https://example.test")).status).toBe(404);
+      expect((await post(action, owner, albumId, "https://other.test")).status).toBe(403);
+    }
+  });
+
   it("shows the editor only for an explicitly configured, live album and a fresh owner", async () => {
     vi.stubEnv("DISPLAY_ALBUM_ID", "");
     expect(await displayAccess()).toBeNull();
