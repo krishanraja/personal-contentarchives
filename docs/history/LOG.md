@@ -10,6 +10,11 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-16
+
+- re-stamped NOW.md (`as_of`, `head`); added the 2026-12-14 private display album bullet from the closeout note; re-dated the "Waiting on Krish" lines (audit rule `old_dated_claims`) after checking the digest: the display and slideshow commits touch none of them.
+- left: `now-notes/2026-12-14-private-display.md` is unfolded because its North Star line is not "holds" or "recalibration proposed"; a person must reword it. The steward does not write that verdict.
+
 ## 2026-11-29
 
 - re-stamped NOW.md (`as_of`); no non-steward commit since `b15bd18`. No document moved.
