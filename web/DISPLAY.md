@@ -18,11 +18,21 @@ On a trusted desktop, sign in with the owner email. If the browser was already s
 3. For approved portraits, **Copy portrait ID** copies only the opaque display identifier. If copying is unavailable, select the ID field and copy it manually. Paste that value in the private contact settings.
 4. Open `/display` to review the album one photo at a time. Choose **Remove from display**, then **Yes, remove it**, to withdraw approval. The original stays in the archive. **Cancel** leaves the photo in place.
 
+### One-time named selection
+
+On the designated empty display, the owner can choose **Count named photos**. Review the count, then confirm **Approve all** only if everyone near the display may see those photographs, including group pictures. New photographs are never automatically added. A changed selection requires a fresh count and confirmation. No inferred captions or dates are copied.
+
+The owner can review the selection, remove one picture, or withdraw the whole selection. Removal never changes an original or its name. To preserve withdrawals, bulk approval is unavailable after removal. The server checks visibility, current names and source fingerprints on every read. The ordinary 500-item manual limit remains in force outside a named selection.
+
+Each 20-minute interval serves up to 60 items in a stable order, with 20 per page by default. A change to the eligible set or the interval invalidates existing cursors. The selection advances with time even if the display is offline.
+
+Apply migration `0024_display_named_batches.sql` after 0023, with separate authorization, before releasing the server. Use the existing grant. No token, scheduler, permission expansion or new storage is required. To roll back, first withdraw the selection in the editor and confirm the album is empty. Leave the additive migration in place and restore the earlier web build. Keep the grant expiry unchanged.
+
 ### Integration details
 
 - Sign in afresh by the normal email flow for the configured owner. The owner session permits curation for ten minutes while the account remains enabled. A name switch or normal session refresh loses that privilege. A shared display name grants nothing.
 - Offer approval only for a visible still. Never copy an automatically produced description or guess a date.
-- Call `POST /api/display-album?albumId=<uuid>` with same-origin credentials, `Content-Type: application/json` and a body of `{hash, caption?, date?}`. Send the current archive photo hash privately. A caption may contain up to 120 characters and a date label up to 32. A successful result contains `{id}`. Repeating this for the same picture updates the approval in place. Omitted labels are cleared. The maximum is 500 approvals per album.
+- Call `POST /api/display-album?albumId=<uuid>` with same-origin credentials, `Content-Type: application/json` and a body of `{hash, caption?, date?}`. Send the current archive photo hash privately. A caption may contain up to 120 characters and a date label up to 32. A successful result contains `{id}`. Repeating this for the same picture updates the approval in place. Omitted labels are cleared. Manual albums allow up to 500 approvals. An active one-time selection cannot accept manual additions.
 - Use `GET` at the same URL to list approvals. Each entry has `id`, `hash`, `caption` and `date`. If the photo is no longer eligible, only the approval ID is populated. Show **Unavailable** and allow removal. For **Remove from display**, send same-origin `DELETE` with JSON `{id}` and refresh the list. Removing approval never deletes or hides an archive original.
 - Denied access returns 404. A cross-origin write returns 403. Invalid fields, oversized requests and incorrect content types return 400, 413 and 415. Use plain text rendering for all labels.
 
@@ -30,7 +40,7 @@ On a trusted desktop, sign in with the owner email. If the browser was already s
 
 Send `Authorization: Bearer <token>` and `X-Display-Album: <expected UUID>` on both routes. Validate the returned album ID as well. Use HTTPS and never forward credentials or upstream headers to the browser.
 
-A reader can require at least one named person by sending `X-Display-People: named` on **both** requests. Check for the same response header before accepting a manifest or image. The live `photo_people` view supplies membership, including corrections. Group photos qualify. Blank names and unknown labels do not. The reader receives no extra person data. Approvals and current visibility still apply, including after loading the bytes. An empty filtered manifest is valid. Other filter values return 400. Omitting the header preserves the original display behaviour.
+A reader can require at least one named person by sending `X-Display-People: named` on **both** requests. Check for the same response header before accepting a manifest or image. The live `photo_people` view supplies membership, including corrections. Group photos qualify. Blank names and unknown labels do not. The reader receives no extra person data. Approvals and current visibility still apply, including after loading the bytes. An empty filtered manifest is valid. Other filter values return 400. For manual albums omitting the header preserves the original display behaviour. A named selection always enforces the filter, regardless of header.
 
 | GET route | Response |
 | --- | --- |
@@ -45,4 +55,4 @@ Each item contains an opaque UUID `id` and nullable `caption`, `date`, `aspectRa
 
 ## Synthetic checks
 
-Run `npm test`, `npm run typecheck` and `npm run build` in `web/`. To repeat the isolated SQL and handler check, make a local copy of `@electric-sql/pglite` 0.5.8 available via the optional test-only `DISPLAY_TEST_PGLITE` module path and run `node --import tsx scripts/check-display.cjs`. It applies 0023 twice in memory on a minimal schema, substitutes synthetic bytes and never uses a live database. With `CHROME_PATH` set to a local Chromium executable, `node scripts/check-display-ui.cjs` renders the actual editor with an in-memory test image and intercepted routes, exercises approval, ID copying, cancellation and removal, and checks fit at three desktop sizes. The full pgvector migration sequence and browser flows in [README](README.md) remain additional checks.
+Run `npm test`, `npm run typecheck` and `npm run build` in `web/`. To repeat the isolated SQL and handler check, make a local copy of `@electric-sql/pglite` 0.5.8 available via the optional test-only `DISPLAY_TEST_PGLITE` module path and run `node --import tsx scripts/check-display.cjs`. It applies 0023 and 0024 twice in memory on a minimal schema, substitutes synthetic bytes and never uses a live database. With `CHROME_PATH` set to a local Chromium executable, `node scripts/check-display-ui.cjs` renders the actual editor with an in-memory test image and intercepted routes, exercises approval, ID copying, cancellation and removal, and checks fit at three desktop sizes. The full pgvector migration sequence and browser flows in [README](README.md) remain additional checks.

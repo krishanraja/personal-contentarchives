@@ -22,7 +22,7 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
       const page = await browser.newPage({ viewport: { width, height } })
       page.setDefaultTimeout(4500)
       await page.addInitScript(() => Object.defineProperty(navigator,"clipboard",{ value: { writeText: async v => window.copied = v } }))
-      let items = []
+      let items = [], batch = 0, retired = false
       await page.route("**/*", async route => {
         const req = route.request()
         const path = new URL(req.url()).pathname
@@ -32,6 +32,17 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
         if (path !== "/api/display-album") return route.abort()
         if (req.method() === "POST") {
           const data = req.postDataJSON()
+          if (data.action === "countNamed") return route.fulfill({json:{count:702,revision:"c".repeat(64)}})
+          if (data.action === "approveNamed") {
+            assert.deepEqual(data,{action:"approveNamed",count:702,revision:"c".repeat(64)})
+            batch=702
+            return route.fulfill({json:{ok:true,count:batch}})
+          }
+          if (data.action === "withdrawNamed") {
+            assert.equal(data.confirm,true)
+            retired=true;batch=0
+            return route.fulfill({json:{ok:true}})
+          }
           assert.equal(data.hash, "synthetic")
           items = [{ ...data, id }]
           return route.fulfill({json:{ id }})
@@ -41,7 +52,11 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
           items = []
           return route.fulfill({json:{ok:true}})
         }
-        return route.fulfill({json:{albumId:id,items}})
+        if(batch){
+          const position=Number(new URL(req.url()).searchParams.get("position")||0)
+          return route.fulfill({json:{albumId:id,items:[{id,hash:"synthetic",caption:null,date:null}],batch:true,total:batch,position}})
+        }
+        return route.fulfill({json:{albumId:id,items,canBatch:!items.length&&!retired}})
       })
       await page.goto("https://example.test/")
       await page.addScriptTag({ content:js })
@@ -68,6 +83,30 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
       await page.getByText("No approved pictures yet").waitFor()
       assert.equal(items.length,0)
       await fit("empty")
+      await tap("Count named photos")
+      await page.getByText(/Approve all 702 visible photos/).waitFor()
+      await fit("count")
+      await tap("Cancel")
+      assert.equal(batch,0)
+      await tap("Count named photos")
+      await tap("Approve all")
+      await page.getByText("1 of 702",{exact:true}).waitFor()
+      await fit("snapshot")
+      assert.equal(await page.getByLabel("Portrait ID").count(),0)
+      await tap("Next")
+      await page.getByText("2 of 702",{exact:true}).waitFor()
+      await tap("Previous")
+      await page.getByText("1 of 702",{exact:true}).waitFor()
+      await tap("Withdraw selection")
+      await fit("withdraw")
+      await tap("Cancel")
+      assert.equal(batch,702)
+      await tap("Withdraw selection")
+      await tap("Yes, withdraw selection")
+      await page.getByText("Selection withdrawn. The originals are safe.").waitFor()
+      await fit("withdrawn")
+      assert.equal(batch,0)
+      assert.equal(await page.getByRole("button",{name:"Count named photos"}).count(),0)
       await page.close()
       console.log("PASS owner form at",width,height)
     }

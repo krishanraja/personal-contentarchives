@@ -4,6 +4,8 @@ import { photoBytes } from "./media";
 
 export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 export const MAX_ITEMS = 500;
+export const BATCH_SIZE = 60;
+export const BATCH_SECONDS = 20 * 60;
 export const privateHeaders = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
 const peopleHeader = "x-display-people";
 const namedHeaders = { ...privateHeaders, [peopleHeader]: "named" };
@@ -52,7 +54,7 @@ export async function slideshow(req: Request, id?: string) {
   if (id !== undefined && !uuid.test(id)) return unavailable(404);
   const people = req.headers.get(peopleHeader);
   if (people !== null && people !== "named") return unavailable(400);
-  const named = people === "named";
+  const requestedNamed = people === "named";
   const key = digest(bearer[1]);
   const expected = req.headers.get("x-display-album");
   try {
@@ -63,24 +65,51 @@ export async function slideshow(req: Request, id?: string) {
       set rate_count = case when rate_minute = date_trunc('minute', now()) then rate_count + 1 else 1 end,
           rate_minute = date_trunc('minute', now())
       where token_sha256 = ${key} and revoked_at is null and expires_at > now()
-      returning id, rate_count`;
+      returning id, rate_count,
+        floor(extract(epoch from (now() - named_batch_at)) / ${BATCH_SECONDS})::integer as batch`;
     if (!album) return unavailable(401);
     if (album.rate_count > 120) return unavailable(429);
     if (expected !== null && album.id !== expected) return unavailable(404);
+
+    const rotating = album.batch != null;
+    const named = rotating || requestedNamed;
+    if (rotating && id === undefined) {
+      // Batch membership is enforced by display_eligible itself. Hash the
+      // whole live set for cursor invalidation but transfer only one window.
+      // UUID order is stable and varied. Wrap at the end without duplicates.
+      const rows = await db<DisplayRow[]>`
+        with live as materialized (
+          select d.id, d.caption, d.date_label, d.drive_id, d.md5, d.turn, d.width, d.height,
+            row_number() over (order by d.id) - 1 as pos
+          from display_eligible d join display_albums a on a.id = d.album_id
+          where a.id = ${album.id} and a.token_sha256 = ${key}
+            and a.revoked_at is null and a.expires_at > now() and a.named_batch_at is not null
+        ), state as (
+          select count(*) as total,
+            encode(sha256(convert_to(string_agg(row_to_json(live)::text, ',' order by pos), 'UTF8')), 'hex') as stamp
+          from live
+        )
+        select live.*, state.stamp, ${album.batch}::int as slot
+        from live cross join state
+        order by (pos + total - (${album.batch}::bigint * ${BATCH_SIZE} % total)) % total
+        limit ${BATCH_SIZE}`;
+      return manifest(album.id, rows, new URL(req.url).searchParams, true);
+    }
 
     // Use current family tags, never the search snapshot. Evaluate the live
     // view once per read, even for a multi-page album, and never export names.
     const read = () => db<DisplayRow[]>`
       with named_photos as materialized (
         select distinct pp.hash from photo_people pp
-        where ${named}::boolean and name_key(pp.name) not in ('', 'unknown', 'unidentified', 'unidentifiable')
+        where ${named && !rotating}::boolean and name_key(pp.name) not in ('', 'unknown', 'unidentified', 'unidentifiable')
       )
       select d.id, d.caption, d.date_label, d.drive_id, d.md5, d.turn, d.width, d.height
       from display_eligible d join display_albums a on a.id = d.album_id
       where a.id = ${album.id} and a.token_sha256 = ${key}
         and a.revoked_at is null and a.expires_at > now()
         and (${id ?? null}::uuid is null or d.id = ${id ?? null}::uuid)
-        and (not ${named}::boolean or exists (select 1 from named_photos n where n.hash = d.photo_hash))
+        and (a.named_batch_at is not null) = ${rotating}::boolean
+        and (not ${named && !rotating}::boolean or exists (select 1 from named_photos n where n.hash = d.photo_hash))
       order by d.id limit ${MAX_ITEMS + 1}`;
     const rows = await read();
     if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams, named);
