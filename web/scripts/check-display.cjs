@@ -49,6 +49,7 @@ async function run(){
   const add = await change('POST',{hash:'testphoto',caption:'A picnic'})
   assert.equal(add.status,200)
   const approved = (await add.json()).id
+  assert.equal((await pg.query('select named_batch_closed from display_albums where id=$1',[album])).rows[0].named_batch_closed,true)
   assert.equal((await (await change('POST',{hash:'testphoto',caption:'A picnic'})).json()).id,approved)
   assert.equal((await change('POST',{hash:'testvideo'})).status,404)
   const otherItem=(await (await change('POST',{hash:'testother'},other)).json()).id

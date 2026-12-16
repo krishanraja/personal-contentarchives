@@ -105,6 +105,10 @@ async function curate(req: NextRequest) {
           approved_drive_id = excluded.approved_drive_id, approved_md5 = excluded.approved_md5,
           caption = excluded.caption, date_label = excluded.date_label, approved_at = now()
         returning id`;
+      // An INSERT changes the item table only. Also version the locked
+      // grant so a concurrent repeatable-read approval cannot use a stale
+      // empty album or admit a 501st manual item after waiting on this lock.
+      if (entry) await tx`update display_albums set named_batch_closed = true where id = ${albumId}`;
       return entry ? json({ id: entry.id }) : unavailable(404);
     });
   } catch {
