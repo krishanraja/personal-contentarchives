@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "./db";
+import { displayId } from "./display-auth";
+import { chooseWindow, focusedRows, type Focus } from "./display-focus";
 import { mediaRange } from "./drive";
 import { photoBytes } from "./media";
 
@@ -20,7 +22,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export type DisplayRow = {
   kind?: "video"; id: string; caption: string | null; date_label: string | null;
-  drive_id: string; md5: string | null; turn: number; width: number | null; height: number | null;
+  drive_id?: string; md5?: string | null; turn: number; width: number | null; height: number | null;
 };
 
 function item(p: DisplayRow) {
@@ -31,12 +33,15 @@ function item(p: DisplayRow) {
 
 // A cursor is tied to the whole approved, currently visible set. Removing or
 // hiding a photo outside this page invalidates even the first page's revision.
-export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchParams, named = false, videos = false) {
+export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchParams, named = false, videos = false, choice?: Focus) {
   if (rows.length > MAX_ITEMS) return unavailable(503);
-  const raw = params.get("limit") ?? "20";
-  if (!/^[1-9]\d?$/.test(raw) || Number(raw) > 40) return unavailable(400);
+  // An opted-in tablet can take a complete bounded rotation in one request.
+  // Existing requests still default to 20 with their historical cap.
+  const full = BATCH_SIZE + VIDEO_BATCH;
+  const raw = params.get("limit") ?? (choice ? String(full) : "20");
+  if (!/^[1-9]\d?$/.test(raw) || Number(raw) > (choice ? full : 40)) return unavailable(400);
   const limit = Number(raw);
-  const revision = digest(JSON.stringify(videos ? [albumId, "named", "muted", rows] : named ? [albumId, "named", rows] : [albumId, rows]));
+  const revision = digest(JSON.stringify(choice ? [albumId, videos, choice, rows] : videos ? [albumId, "named", "muted", rows] : named ? [albumId, "named", rows] : [albumId, rows]));
   let offset = 0;
   const cursor = params.get("cursor");
   if (cursor !== null) {
@@ -48,28 +53,26 @@ export function manifest(albumId: string, rows: DisplayRow[], params: URLSearchP
   }
   const next = offset + limit;
   const nextCursor = next < rows.length ? Buffer.from(revision + ":" + next).toString("base64url") : null;
-  return Response.json({ albumId, revision, items: rows.slice(offset, next).map(item), nextCursor },
-    { headers: videos ? videoHeaders : named ? namedHeaders : privateHeaders });
+  const headers = videos ? videoHeaders : named ? namedHeaders : privateHeaders;
+  return Response.json({ albumId, revision, items: rows.slice(offset, next).map(item), nextCursor,
+    ...(choice ? { people: choice.people, focus: choice.focus } : {}) },
+    { headers: choice ? { ...headers, "x-display-focus": "list" } : headers });
 }
 
 // Video approvals are separate from photos. Never turn an image read into a
 // movie, even for clients that opt into the mixed manifest.
 async function includeVideos(rows: DisplayRow[], album: string, key: string, slot: number) {
-  const clips = await sql()<DisplayRow[]>`
-    with live as materialized (
-      select d.id, 'video' as kind, null as caption, null as date_label, d.drive_id, d.md5,
-        d.mime, 0 as turn, d.width, d.height, row_number() over (order by d.id) - 1 as pos
-      from display_video_eligible d join display_albums a on a.id = d.album_id
-      where a.id = ${album} and a.token_sha256 = ${key}
-    ), state as (
-      select count(*) as total,
-        encode(sha256(convert_to(string_agg(row_to_json(live)::text, ',' order by pos), 'UTF8')), 'hex') as stamp
-      from live
-    )
-    select live.*, state.stamp, ${slot}::int as slot
-    from live cross join state
-    order by (pos + total - (${slot}::bigint * ${VIDEO_BATCH} % total)) % total
-    limit ${VIDEO_BATCH}`;
+  // Avoid re-running eligibility beneath a rank/window plan on each clip.
+  // A single live ordered read also lets the cursor cover out-of-window clips.
+  const approved = await sql()<DisplayRow[]>`
+    select d.id, 'video' as kind, null as caption, null as date_label, d.drive_id,
+      d.md5, d.mime, 0 as turn, d.width, d.height
+    from display_video_eligible d join display_albums a on a.id = d.album_id
+    where a.id = ${album} and a.token_sha256 = ${key} order by d.id`;
+  const stamp = digest(JSON.stringify(approved));
+  const clips = Array.from({length: Math.min(VIDEO_BATCH, approved.length)}, (_, i) => ({
+    ...approved[(slot * VIDEO_BATCH + i) % approved.length], stamp, slot
+  }));
   const mixed = [...rows];
   clips.forEach((clip, i) => {
     const position = Math.floor((i + 0.5) * rows.length / clips.length);
@@ -142,6 +145,9 @@ export async function slideshow(req: Request, id?: string, video = false) {
   const mode = req.headers.get(videoHeader);
   if (mode !== null && (mode !== "muted" || !requestedNamed)) return unavailable(400);
   const videos = mode === "muted";
+  const focus = req.headers.get("x-display-focus");
+  if (focus !== null && (id !== undefined || !requestedNamed || !expected ||
+      (focus !== "list" && !/^[a-f0-9]{32}$/.test(focus)))) return unavailable(400);
   if (videos && !expected) return unavailable(400);
   if (video && (!id || !videos)) return unavailable(404);
   try {
@@ -163,6 +169,14 @@ export async function slideshow(req: Request, id?: string, video = false) {
     if (video && id) return rotating && album.video_batch
       ? await videoRange(req, id, album.id, key) : unavailable(404);
     if (rotating && id === undefined) {
+      if (focus && album.id === displayId() && process.env.DISPLAY_PRIORITY_NAMES?.trim()) {
+        const tagged = await focusedRows(album.id, key, videos && !!album.video_batch);
+        const { items, meta } = chooseWindow(tagged, key, album.id, album.batch, focus,
+          process.env.DISPLAY_PRIORITY_NAMES, BATCH_SIZE, VIDEO_BATCH);
+        return manifest(album.id, items, new URL(req.url).searchParams, true, videos, meta);
+      }
+      // Materialize state as well as live. A nested-loop plan can otherwise
+      // recompute the full revision digest for every single approved UUID.
       // Batch membership is enforced by display_eligible itself. Hash the
       // whole live set for cursor invalidation but transfer only one window.
       // UUID order is stable and varied. Wrap at the end without duplicates.
@@ -173,7 +187,7 @@ export async function slideshow(req: Request, id?: string, video = false) {
           from display_eligible d join display_albums a on a.id = d.album_id
           where a.id = ${album.id} and a.token_sha256 = ${key}
             and a.revoked_at is null and a.expires_at > now() and a.named_batch_at is not null
-        ), state as (
+        ), state as materialized (
           select count(*) as total,
             encode(sha256(convert_to(string_agg(row_to_json(live)::text, ',' order by pos), 'UTF8')), 'hex') as stamp
           from live
@@ -204,7 +218,7 @@ export async function slideshow(req: Request, id?: string, video = false) {
     const rows = await read();
     if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams, named, videos);
     const p = rows[0];
-    if (!p) return unavailable(404);
+    if (!p?.drive_id) return unavailable(404);
     const bytes = await photoBytes(p.drive_id, "photo", "v", p.turn);
     if (!bytes) return unavailable(503);
     // Even a storage cache hit needs current approval. The file may have
