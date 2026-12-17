@@ -7,9 +7,9 @@ type Review = { items: Item[]; batch?: boolean; position: number; total: number;
   videoBatch?: boolean; videoCount?: number; canVideos?: boolean };
 type Selection = { count: number; revision: string };
 type Choice = "countNamed" | "approveNamed" | "withdrawNamed" | "countVideos" | "approveVideos" | "withdrawVideos";
-type Props = { albumId: string; selected: string | null; expires: number };
+type Props = { albumId: string; selected: string | null; expires: number; limited?: boolean };
 
-export default function AlbumEditor({ albumId, selected, expires }: Props) {
+export default function AlbumEditor({ albumId, selected, expires, limited = false }: Props) {
   const url = "/api/display-album?albumId=" + encodeURIComponent(albumId);
   const [list, setList] = useState<Item[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -40,6 +40,7 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
 
   function show(review: Review) {
     setBatch(review.batch ? review : null);
+    if (limited) setManage(!!review.batch);
     setCanBatch(!!review.canBatch);
     setList(review.items);
   }
@@ -163,7 +164,7 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
     setIndex(i); setAdding(false); setNotice(""); setConfirm(false);
   }
   return <section className="album-work" aria-label="Display album">
-    {hash ? <img className="album-photo" key={hash} alt="Selected photograph"
+    {limited ? <p className="muted">Display settings only. Photos stay in the private archive.</p> : hash ? <img className="album-photo" key={hash} alt="Selected photograph"
       src={"/img/v/" + encodeURIComponent(hash)} onLoad={() => setLoaded(hash)}
       onError={() => { setLoaded(null); setNotice("This picture is unavailable."); }} />
       : <p className="muted">{entry ? "Picture unavailable" : "No approved pictures yet"}</p>}
@@ -191,7 +192,7 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
         <p>{batch.total.toLocaleString("en-GB")} approved photos{batch.videoBatch ?
           " and " + batch.videoCount?.toLocaleString("en-GB") + " videos" : ""}.</p>
         {batch.canVideos && <button className="btn mint" disabled={busy} onClick={() => selection("countVideos")}>Count named videos</button>}
-        <button className="btn" disabled={busy} onClick={() => { setManage(false); setNotice(""); }}>Review photos</button>
+        {!limited && <button className="btn" disabled={busy} onClick={() => { setManage(false); setNotice(""); }}>Review photos</button>}
         {batch.videoBatch && <button className="btn quiet small" disabled={busy} onClick={() => setWithdraw("videos")}>Withdraw videos</button>}
         <button className="btn quiet small" disabled={busy} onClick={() => setWithdraw("all")}>Withdraw selection</button>
       </> : adding ? <form className="stack" onSubmit={e => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
@@ -218,13 +219,13 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
           </>}
           <button className="btn" onClick={() => { setConfirm(true); setNotice(""); }}>Remove from display</button>
         </>}
-      </> : <p>Open a photograph and choose “About this photo”, then “Display album”.</p>}
+      </> : limited ? <p>{canBatch ? "Check how many photos qualify before choosing what to display." : "No new selection is available."}</p> : <p>Open a photograph and choose “About this photo”, then “Display album”.</p>}
       {!adding && !preview && !withdraw && !confirm && !manage && <>
         {canBatch && <button className="btn mint" disabled={busy} onClick={() => selection("countNamed")}>Count named photos</button>}
-        {batch ? <div className="row album-nav">
+        {!limited && (batch ? <div className="row album-nav">
           <button className="btn quiet small" disabled={busy} onClick={() => { setManage(true); setNotice(""); }}>Photos &amp; videos</button>
           <a className="btn small quiet" href="/find?type=photo">Find photo</a>
-        </div> : <a className="btn small quiet" href="/find?type=photo">Find another photo</a>}
+        </div> : <a className="btn small quiet" href="/find?type=photo">Find another photo</a>)}
       </>}
       <p role="status">{busy ? "Checking the album…" : notice}</p>
     </div>

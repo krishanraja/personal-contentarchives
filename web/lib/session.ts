@@ -1,6 +1,18 @@
 import { SignJWT, jwtVerify } from "jose";
 
 export const COOKIE = "arch";
+export const DISPLAY = "arch_display";
+
+// Separate claim, separate cookie. No regular session version, identity or renewal.
+export function signDisplay(proof: string) {
+  return mint({ editor: proof, editorVersion: version() }, 600);
+}
+export async function verifyDisplay(token?: string) {
+  const p = await read(token);
+  if (!p || p.v || p.editorVersion !== version() || typeof p.editor !== "string" || !p.iat) return null;
+  const age = Math.floor(Date.now() / 1000) - p.iat;
+  return age >= 0 && age < 600 ? { proof: p.editor, iat: p.iat } : null;
+}
 // A year from the last visit, for everyone who signs in by email (Krish,
 // 2026-10-15: "for all new people"): middleware.ts signs such a session again
 // once it is a day old, so a phone used even once a year is never asked again,
@@ -121,12 +133,12 @@ export async function verifyAsking(token: string | undefined): Promise<string | 
 // The link in a sign-in email: it carries the address and that email's code,
 // and runs out with the code. Opening it only shows a button; the tap posts
 // the code like one typed, so a mail scanner opening it spends nothing.
-export async function signLink(email: string, code: string, seconds: number): Promise<string> {
-  return mint({ link: email, c: code }, seconds);
+export async function signLink(email: string, code: string, seconds: number, limited = false): Promise<string> {
+  return mint({ link: email, c: code, ...(limited ? { scope: "display" } : {}) }, seconds);
 }
-export async function verifyLink(token: string | undefined): Promise<{ email: string; code: string } | null> {
+export async function verifyLink(token: string | undefined): Promise<{ email: string; code: string; limited?: boolean } | null> {
   const p = await read(token);
-  return p && typeof p.link === "string" && typeof p.c === "string" ? { email: p.link, code: p.c } : null;
+  return p && typeof p.link === "string" && typeof p.c === "string" ? { email: p.link, code: p.c, ...(p.scope === "display" ? { limited: true } : {}) } : null;
 }
 
 export function cookieOptions(maxAge = MAX_AGE) {

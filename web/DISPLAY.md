@@ -9,6 +9,12 @@ Stage 13 owns the display album. Migration `0023_display_albums.sql` starts empt
 3. Never put tokens, photo hashes, Drive links, owner addresses or request bodies in logs, public fixtures, analytics or screenshots. The archive uses its existing `SESSION_SECRET`, `SESSION_VERSION`, `ACCESS_ADMIN_EMAIL`, database and media settings.
 4. For revocation set `revoked_at` on that album. A credential replacement requires a fresh digest and expiry. Keep the old grant disabled until a separately approved replacement is ready. To roll back the integration, revoke the grant, purge the display cache, disable its consumer and restore the previous web deployment. Unused tables can stay private and empty.
 
+## Display editor access
+
+Configure `DISPLAY_OWNER_EMAILS` on the server as comma-separated exact addresses. This replaces the single legacy address for display editing only. An absent setting uses the legacy owner. An empty or malformed list denies editing. Changes require a new deployment. The ordinary admin role is unchanged.
+
+Apply migration 0026 before using a listed address without an existing viewer account. This route uses a single-use code and a separate ten-minute cookie. Only the configured display's eligible counts and batch controls are available. It creates no gallery session, viewer account or wider permission. For browsing and individual portraits use a listed address that already has gallery access. Disabled or pending accounts remain ineligible.
+
 ## Owner controls
 
 On a trusted desktop, open `/display`. Choose **Verify owner email** if asked, or go directly to `/gate?display=1`. Enter the exact address configured as the owner. Enter the code here or open the emailed link on the same trusted computer and press **Open the display album**. Verification returns to the editor without signing out of the archive. Editing closes ten minutes after verification. Keep this session off the shared display.

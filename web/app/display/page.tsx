@@ -28,10 +28,13 @@ export default async function Display({ searchParams }: { searchParams: Promise<
   }
   const selected = (await searchParams).photo || null;
   if (selected) {
-    if (typeof selected !== "string" || !/^[\w:.-]{8,80}$/.test(selected)) notFound();
+    if (access.limited || typeof selected !== "string" || !/^[\w:.-]{8,80}$/.test(selected)) notFound();
     const [row] = await sql()`select 1 from photos where hash = ${selected} and visible and media = 'photo'`;
     if (!row) notFound();
   }
+  if (access.limited) return <main className="page middle display-owner">
+    <AlbumEditor selected={null} {...access} />
+  </main>;
   return <>
     <Bar title="Display album" back={selected
       ? { href: "/photo/" + encodeURIComponent(selected), label: "Back to photo" }

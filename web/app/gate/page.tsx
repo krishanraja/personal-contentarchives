@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { inAppBrowser } from "@/lib/gate";
+import { standaloneOwner } from "@/lib/display-auth";
 import { person, stepFor } from "@/lib/access";
 import { ASKING, verifyAsking } from "@/lib/session";
 import Ask from "@/components/Ask";
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 // What /api/access answered, said plainly. A calm one is blue; a problem is red.
 const SAID: Record<string, [string, "calm" | "red"]> = {
-  owner: ["Enter the authorised owner email to edit this album.", "red"],
+  owner: ["Use an authorised display email to edit this album.", "red"],
+  viewer: ["Your code worked. This email can view the archive but cannot edit the display. Use a different owner email.", "red"],
   email: ["That doesn't look like an email address. Check it and try again.", "red"],
   name: ["Type your first name first.", "red"],
   wrong: ["That's not the code. Check the email and try again.", "red"],
@@ -34,7 +36,8 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
   const different = <Ask action={action} op="reset" label="Use a different email" busy="One moment…" tint="quiet" />;
   const email = await verifyAsking((await cookies()).get(ASKING)?.value);
   const p = email ? await person(email) : null;
-  const step = ownerGate && p?.status !== "yes" ? "email" : stepFor(email, p?.status || null);
+  const limited = ownerGate && email && p === null && standaloneOwner(email);
+  const step = limited ? "code" : ownerGate && p?.status !== "yes" ? "email" : stepFor(email, p?.status || null);
   const [msg, tone] = SAID[said] || ["", "calm"];
   const note = <p id="gate-msg" role="alert" className={msg ? (tone === "red" ? "notice error" : "notice") : "sr"}>{msg}</p>;
   const addr = <span className="gate-addr">{email}</span>;
@@ -56,7 +59,7 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
         {step === "code" && <p className="gate-lead">We emailed a link to {addr}</p>}
       </div>
       <div className="card" style={{ flex: "none" }} data-step={step}>
-        {step === "email" && <>
+        {ownerGate && said === "viewer" ? <>{note}{different}</> : step === "email" && <>
           <Ask action={action} op="start" label="Email me a link" busy="Sending…" tint="tomato">
             <label className="big" htmlFor="email">Your email</label>
             <input id="email" name="email" type="email" className="field" required

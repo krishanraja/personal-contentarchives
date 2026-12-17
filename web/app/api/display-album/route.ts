@@ -2,13 +2,13 @@ import { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { displayId, mayCurate } from "@/lib/display-auth";
 import { json, MAX_ITEMS, unavailable, uuid } from "@/lib/display";
-import { COOKIE } from "@/lib/session";
+import { COOKIE, DISPLAY, verifyDisplay } from "@/lib/session";
 
 const label = (v: unknown, size: number) => v == null ||
   (typeof v === "string" && !!v.trim() && v.length <= size && !/[\u0000-\u001f\u007f]/.test(v));
 const photoKey = /^[\w:.-]{8,80}$/;
 
-async function review(req: NextRequest, albumId: string) {
+async function review(req: NextRequest, albumId: string, limited: boolean) {
   const db = sql();
   const [album] = await db`select named_batch_at is not null as batch, named_batch_closed,
       to_jsonb(a)->>'video_batch_at' as video_at, to_jsonb(a)->>'video_batch_closed' as video_closed
@@ -21,6 +21,13 @@ async function review(req: NextRequest, albumId: string) {
     : [{ count: 0 }];
   const videos = { videoCount, videoBatch, canVideos: !!album.batch && !videoBatch &&
     album.video_closed === "false" && albumId === displayId() };
+  if (limited) {
+    // Display-only owners can approve and withdraw snapshots. They receive
+    // counts only, with no archive hashes, captions or individual item identifiers.
+    const [{ total }] = await db`select count(*)::int as total from display_items where album_id = ${albumId}`;
+    return json({ albumId, ...videos, batch: album.batch, position: 0, total, items: [],
+      canBatch: !total && !album.batch && !album.named_batch_closed });
+  }
   if (album.batch) {
     // Return one picture for review, not the entire addressable archive.
     const wanted = req.headers.get("x-display-photo");
@@ -50,9 +57,14 @@ async function curate(req: NextRequest) {
   const albumId = req.nextUrl.searchParams.get("albumId") || "";
   if (!uuid.test(albumId)) return unavailable(404);
   try {
-    if (!await mayCurate(req.cookies.get(COOKIE)?.value)) return unavailable(404);
+    const dedicated = req.cookies.get(DISPLAY)?.value;
+    const limited = !!await verifyDisplay(dedicated);
+    if ((limited || process.env.DISPLAY_OWNER_EMAILS !== undefined) && albumId !== displayId())
+      return unavailable(404);
+    const token = limited ? dedicated : req.cookies.get(COOKIE)?.value;
+    if ((!limited && await verifyDisplay(token)) || !await mayCurate(token)) return unavailable(404);
     const db = sql();
-    if (req.method === "GET") return await review(req, albumId);
+    if (req.method === "GET") return await review(req, albumId, limited);
     if (req.headers.get("origin") !== req.nextUrl.origin) return unavailable(403);
     if (req.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return unavailable(415);
     const raw = await req.text();
@@ -61,6 +73,7 @@ async function curate(req: NextRequest) {
     try { body = JSON.parse(raw); } catch { return unavailable(400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return unavailable(400);
     const { action, hash, caption, date } = body;
+    if (limited && action === undefined) return unavailable(403);
     if (action !== undefined) {
       if (req.method !== "POST" || !["countNamed", "approveNamed", "withdrawNamed",
           "countVideos", "approveVideos", "withdrawVideos"].includes(action))
