@@ -10,6 +10,13 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-17
+
+- re-stamped NOW.md `head` to `a467d21`; added a "What changed recently" bullet for the private display album (PRs #41, #43 to #47).
+- merged two display bullets under "Where it is right now" to meet the 8-bullet limit (audit rule `where_too_many`); nothing deleted.
+- re-dated the "Waiting on Krish" lines to 2026-12-17 after checking the digest: no commit touched them. Corrected the last one, which wrongly said no non-steward commit since 2026-10-31.
+- left: `now-notes/2026-12-14-private-display.md` is malformed (its North Star check line lacks `holds` or `recalibration proposed`), so the fold skipped it; a person must fix it. Its content is already in NOW.md.
+
 ## 2026-11-29
 
 - re-stamped NOW.md (`as_of`); no non-steward commit since `b15bd18`. No document moved.
