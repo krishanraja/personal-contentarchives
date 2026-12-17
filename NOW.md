@@ -36,6 +36,7 @@ Objection it answers: "AI agents will quietly wreck our data." Here is the recor
 
 Lifecycle: building.
 
+- The private display ranks current approved memories by an optional first-name choice. The rotating list is scoped to the designated reader. The older display now computes its revision stamp once per statement. Checked approval isolation and rotation with invented media. (2026-12-17)
 - The shared display can use explicitly listed owner mailboxes. Gallery access stays separate. Display-only codes can open the configured album's counts and snapshot controls for ten minutes. A verified viewer without editing rights gets a clear explanation. (2026-12-17)
 - The display editor accepts fresh owner verification and copies approved portrait IDs after bulk selection. Named videos require their own count, approval and withdrawal. Existing approvals remain photo-only. (2026-12-17)
 - The owner can review and confirm a one-time selection of visible named stills for the designated empty display. Local tests cover approval, rotation, withdrawal, privacy and access checks. No live changes. (2026-12-16)
@@ -57,7 +58,7 @@ Lifecycle: building.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-17): Verify the deployed owner session and read the saved counts after selection. Keep testing gallery access separately from display permissions. The U4 ingestion metric was not measured in this change.
+- Next (2026-12-17): Check the installed tablet after the coordinated release. Confirm that returning to everyone and leaving a selection over London midnight both restore even rotation.
 - Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): reload Home and check the three pinned faces (Krish, Jyoti, Bhasker); migration `0022` is applied live.
 - Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): sign in once from a fresh address to confirm the link email arrives.
 - Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
