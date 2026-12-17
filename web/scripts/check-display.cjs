@@ -217,6 +217,33 @@ async function run(){
   assert.equal(ownerVideos.canVideos,false)
   await pg.exec("update photos set hidden=false where hash='clip-5'") // no automatic additions
   await windowItems() // legacy photo-only pages remain intact
+  process.env.DISPLAY_PRIORITY_NAMES='Sample,Unknown'
+  const focused = (choice='list',cursor='') => slideshow(new Request('https://example.test/api/slideshow'+cursor,
+    {headers:{authorization:'Bearer '+batchToken,'x-display-album':grant,'x-display-video':'muted',
+      'x-display-people':'named','x-display-focus':choice}}))
+  const optIn=await focused()
+  assert.equal(optIn.status,200)
+  assert.equal(optIn.headers.get('x-display-focus'),'list')
+  const optBody=await optIn.json()
+  assert.deepEqual(optBody.people.map(p=>p.name),['Sample'])
+  assert.equal(optBody.focus,'')
+  assert.equal(optBody.items.length,61)
+  assert.equal(optBody.nextCursor,null)
+  const smaller=await (await focused('list','?limit=20')).json()
+  assert.equal(smaller.items.length,20)
+  assert.ok(smaller.nextCursor)
+  assert.equal((await focused('list','?limit=67')).status,400)
+  const tokenId=optBody.people[0].id
+  assert.match(tokenId,/^[0-9a-f]{32}$/)
+  assert.equal((await (await focused(tokenId)).json()).focus,tokenId)
+  assert.equal((await focused('invalid')).status,400)
+  assert.equal((await focused(tokenId,'?cursor='+smaller.nextCursor)).status,409)
+  assert.equal((await (await focused('0'.repeat(32))).json()).focus,'')
+  assert.ok(!JSON.stringify(optBody).includes('Sample One'))
+  assert.ok(!JSON.stringify(optBody).includes('bulk-test-'))
+  assert.ok(!JSON.stringify(optBody).includes('drive_id'))
+  assert.equal((await (await mixed()).json()).people,undefined)
+  console.log('PASS private choices, album scope, first names, cursor binding, legacy clients.')
   const head=await mixed()
   assert.equal(head.headers.get('x-display-video'),'muted')
   const nextVideo=(await head.json()).nextCursor

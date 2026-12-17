@@ -41,6 +41,7 @@ nudity in this".
 - `D:\_PhotoAudit\app-seed\` (the bundle, holds family names: never published)
 
 ## Invariants
+- A rotating people rail derives first names only from a live, approved display. Per-album opaque choices change priority without broadening access. The rotation, single-appearance case and group handling are checked in web/tests/display-focus.test.ts and web/scripts/check-display.cjs.
 - a private display only reads explicitly approved, still-visible photographs and separately approved videos. Video reads require a named person, a whole-video clearance, a pinned source version and a muted-playback client on every range. The album is separate from the derived index. An exact, verified owner curates it and a scoped server credential can only read. A listed display editor without a gallery account uses a separate short-lived code and session for counts and snapshot changes only. No gallery session or viewer is created (migration 0026, web/tests/display-owner.test.ts). See [web/DISPLAY.md](../../web/DISPLAY.md), migrations 0023 to 0025, web/tests/display.test.ts, web/scripts/check-display.cjs and web/scripts/check-display-ui.cjs.
 - one writer builds the index: `cloud_enrich.py`, from Drive alone; the web app
   only reads it (and records answers); its Drive route is a read-only health check
