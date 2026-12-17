@@ -5,6 +5,7 @@ import { need } from "./env";
 import { lockState, type Lock } from "./gate";
 import { codeMail, send, type Mail } from "./mail";
 import { signLink } from "./session";
+import { standaloneOwner } from "./display-auth";
 
 // Signing in (Krish, 2026-10-23: "I don't need to approve every new user"): a
 // person types their email (and, the first time, their first name) and is
@@ -110,6 +111,23 @@ export async function admit(p: Person): Promise<Person> {
 
 export type Sent = "sent" | "wait" | "many" | "mail";
 
+// The two kinds of email consume one shared send budget. The address lock
+// protects attempts. This second lock serializes the network and global caps
+// across different addresses until the send is recorded.
+async function reserveSend(tx: Tx, email: string, ih: string, live: boolean): Promise<"wait" | "many" | null> {
+  await tx`select pg_advisory_xact_lock(hashtext('access_sends:code'))`;
+  const [s] = await tx`select
+      max(at) filter (where email = ${email}) as last,
+      count(*) filter (where email = ${email})::int as mine,
+      count(*) filter (where ip_hash = ${ih})::int as net,
+      count(*)::int as total
+    from access_sends where kind = 'code' and at > now() - interval '1 hour'`;
+  if (live && s.last && Date.now() - new Date(s.last).getTime() < RESEND_SECONDS * 1000) return "wait";
+  if (s.mine >= CODES_PER_HOUR || s.net >= CODES_PER_IP_HOUR || s.total >= CODES_PER_HOUR_ALL) return "many";
+  await tx`insert into access_sends (kind, email, ip_hash) values ('code', ${email}, ${ih})`;
+  return null;
+}
+
 // A new link and code, emailed. The one before it still works until it runs
 // out, so an email that arrived late is not wrongly refused; any older ones
 // stop. A new code also gives back the wrong tries.
@@ -117,18 +135,10 @@ export async function sendCode(p: Person, ih: string, site: string, display = fa
   const code = newCode();
   const life = CODE_MINUTES;
   const made = await locked(`code:${p.email}`, async (tx) => {
-    const [s] = await tx`select
-        max(at) filter (where email = ${p.email}) as last,
-        count(*) filter (where email = ${p.email} and at > now() - interval '1 hour')::int as mine,
-        count(*) filter (where ip_hash = ${ih} and at > now() - interval '1 hour')::int as net,
-        count(*) filter (where at > now() - interval '1 hour')::int as total
-      from access_sends where kind = 'code' and at > now() - interval '1 hour'`;
     const [l] = await tx`select count(*)::int as n from access_codes
       where email = ${p.email} and used_at is null and expires_at > now()`;
-    // the minute's wait is for a code still on its way, not after one stopped working
-    if (l.n && s.last && Date.now() - new Date(s.last).getTime() < RESEND_SECONDS * 1000) return "wait";
-    if (s.mine >= CODES_PER_HOUR || s.net >= CODES_PER_IP_HOUR || s.total >= CODES_PER_HOUR_ALL) return "many";
-    await tx`insert into access_sends (kind, email, ip_hash) values ('code', ${p.email}, ${ih})`;
+    const limit = await reserveSend(tx, p.email, ih, !!l.n);
+    if (limit) return limit;
     await tx`update access_codes set used_at = now()
       where email = ${p.email} and used_at is null and id not in (
         select id from access_codes where email = ${p.email} and used_at is null and expires_at > now()
@@ -144,6 +154,60 @@ export async function sendCode(p: Person, ih: string, site: string, display = fa
   const went = await deliver(codeMail(p.email, p.name, code, { minutes: life, link }),
     () => sql()`delete from access_codes where id = ${made}`);
   return went ? "sent" : "mail";
+}
+
+// The caller checks the current owner list before both operations. An owner
+// without a viewer account has a separate hash domain, table and signed link.
+// Never enrol an address here, or upgrade this proof into a viewer session.
+const DISPLAY_CODE_MINUTES = 10;
+const displayHash = (email: string, code: string) => codeHash(need("SESSION_SECRET") + ":display", email, code);
+
+export async function sendDisplayCode(email: string, ih: string, site: string): Promise<Sent> {
+  if (normEmail(email) !== email || !standaloneOwner(email)) return "mail";
+  const code = newCode(), life = DISPLAY_CODE_MINUTES;
+  const made = await locked(`code:${email}`, async tx => {
+    if ((await tx`select 1 from access_people where email = ${email}`).length) return "mail";
+    const live = await tx`select 1 from display_codes
+      where email = ${email} and used_at is null and expires_at > now() limit 1`;
+    const limit = await reserveSend(tx, email, ih, !!live.length);
+    if (limit) return limit;
+    await tx`update display_codes set used_at = now() where email = ${email} and used_at is null and id not in (
+      select id from display_codes where email = ${email} and used_at is null and expires_at > now()
+      order by id desc limit ${LIVE_CODES - 1})`;
+    await tx`update display_codes set tries = 0 where email = ${email} and used_at is null`;
+    const [row] = await tx`insert into display_codes (email, code_hash, expires_at)
+      values (${email}, ${displayHash(email, code)}, now() + ${minutes(life)}::interval) returning id`;
+    return row.id as string;
+  });
+  if (made === "wait" || made === "many" || made === "mail") return made;
+  const link = `${site}/in?t=${encodeURIComponent(await signLink(email, code, life * 60, true))}&display=1`;
+  const message = codeMail(email, "there", code, { minutes: life, link });
+  message.subject = `Your Family Archives display code (${code})`;
+  const went = await deliver(message, () => sql()`delete from display_codes where id = ${made}`);
+  return went ? "sent" : "mail";
+}
+
+export async function checkDisplayCode(email: string, code: string, ih: string): Promise<Checked> {
+  if (!standaloneOwner(email)) return { ok: false, why: "wrong" };
+  const h = displayHash(email, code);
+  return locked(`code:${email}`, async (tx): Promise<Checked> => {
+    // Each guess consumes one try on every live code for this address. A
+    // successful guess or the final miss spends the entire set at once.
+    const live = await tx`update display_codes set tries = tries + 1
+      where email = ${email} and used_at is null and expires_at > now() and tries < ${MAX_TRIES}
+        and not exists (select 1 from access_people where email = ${email})
+      returning tries, code_hash = ${h} as hit`;
+    const ok = /^\d{6}$/.test(code) && live.some(row => row.hit);
+    const spent = live.some(row => row.tries >= MAX_TRIES);
+    if (ok || spent)
+      await tx`update display_codes set used_at = now() where email = ${email} and used_at is null`;
+    await tx`insert into gate_attempts (ip_hash, ok) values (${ih}, ${ok})`;
+    if (ok) return { ok: true, name: "Display" };
+    if (spent) return { ok: false, why: "spent" };
+    const [old] = await tx`select 1 from display_codes where email = ${email} and code_hash = ${h}
+      and used_at is null and expires_at <= now() limit 1`;
+    return { ok: false, why: old ? "old" : "wrong" };
+  });
 }
 
 // An email typed on the sign-in screen: someone known gets a link and code;

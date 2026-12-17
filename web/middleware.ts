@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE, ME, cookieOptions, sign, signMe, signedOut, stale, verify, verifyMe } from "@/lib/session";
+import { COOKIE, DISPLAY, verifyDisplay, ME, cookieOptions, sign, signMe, signedOut, stale, verify, verifyMe } from "@/lib/session";
 
 // Every page, API and image is behind signing in. Only the sign-in screen and
 // its form, the page a sign-in email's link opens, robots.txt, the app's icons (a phone
@@ -28,6 +28,10 @@ export async function middleware(req: NextRequest) {
   if (req.method === "GET" && (pathname === "/api/slideshow" ||
       /^\/api\/slideshow\/(?:image|video)\/[0-9a-f-]{36}$/.test(pathname))) return NextResponse.next();
   if (OPEN.some((re) => re.test(pathname))) return NextResponse.next();
+  // No other page, image or API accepts this proof. The editor rechecks the
+  // exact configured address, role, album and expiry on every request.
+  if ((pathname === "/display" || pathname === "/api/display-album") &&
+      await verifyDisplay(req.cookies.get(DISPLAY)?.value)) return NextResponse.next();
   const s = await verify(req.cookies.get(COOKIE)?.value);
   const api = pathname.startsWith("/api/") || pathname.startsWith("/img/") || pathname.startsWith("/face/")
     || pathname.startsWith("/video/");

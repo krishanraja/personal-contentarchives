@@ -12,7 +12,7 @@ async function check() {
   const js = buildSync({
     stdin: { contents: `import { createRoot } from "react-dom/client";
 import Editor from "./app/display/AlbumEditor";
-createRoot(document.querySelector("main")).render(<Editor albumId="${id}" selected={location.search ? "different" : "synthetic"} expires={Date.now()+600000} />);`,
+createRoot(document.querySelector("main")).render(<Editor albumId="${id}" limited={location.search === "?limited"} selected={location.search === "?limited" ? null : location.search ? "different" : "synthetic"} expires={Date.now()+600000} />);`,
       resolveDir: process.cwd(), loader: "tsx" },
     bundle: true, jsx: "automatic", write: false, define: { "process.env.NODE_ENV": '"production"' }
   }).outputFiles[0].text
@@ -22,6 +22,7 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
       const page = await browser.newPage({ viewport: { width, height } })
       page.setDefaultTimeout(4500)
       await page.addInitScript(() => Object.defineProperty(navigator,"clipboard",{ value: { writeText: async v => window.copied = v } }))
+      let limited = false
       let items = [], batch = 0, retired = false, videos = 0, retiredVideos = false
       await page.route("**/*", async route => {
         const req = route.request()
@@ -65,7 +66,7 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
         }
         if(batch){
           const position=Number(new URL(req.url()).searchParams.get("position")||0)
-          return route.fulfill({json:{albumId:id,items:[{id,hash:"synthetic",caption:null,date:null}],batch:true,total:batch,position,
+          return route.fulfill({json:{albumId:id,items:limited?[]:[{id,hash:"synthetic",caption:null,date:null}],batch:true,total:batch,position,
             canVideos:!videos&&!retiredVideos,videoCount:videos,videoBatch:!!videos}})
         }
         return route.fulfill({json:{albumId:id,items,canBatch:!items.length&&!retired}})
@@ -157,6 +158,21 @@ createRoot(document.querySelector("main")).render(<Editor albumId="${id}" select
       assert.equal(await page.getByLabel("Portrait ID").count(),0)
       assert.equal(await page.getByRole("button",{name:"Copy portrait ID"}).count(),0)
       await fit("outside selection")
+      limited=true
+      items=[]; batch=0; retired=false; retiredVideos=false; videos=0
+      await page.goto("https://example.test/?limited")
+      await page.addScriptTag({ content:js })
+      await tap("Count named photos")
+      await tap("Approve all")
+      await tap("Count named videos")
+      await tap("Approve videos")
+      await page.getByText(/702 approved photos and 8 videos/).waitFor()
+      await fit("limited")
+      assert.equal(await page.locator("img, input, a[href^='/find']").count(),0)
+      await page.reload()
+      await page.addScriptTag({ content:js })
+      await page.getByText(/702 approved photos and 8 videos/).waitFor()
+      assert.equal(await page.getByRole("button",{name:"Review photos"}).count(),0)
       await page.close()
       console.log("PASS owner form at",width,height)
     }
