@@ -41,7 +41,7 @@ nudity in this".
 - `D:\_PhotoAudit\app-seed\` (the bundle, holds family names: never published)
 
 ## Invariants
-- a private display only reads explicitly approved, still-visible photographs. The album is separate from the derived index. A verified owner curates it and a scoped server credential can only read. See [web/DISPLAY.md](../../web/DISPLAY.md), migrations 0023 and 0024, web/tests/display.test.ts, web/scripts/check-display.cjs and web/scripts/check-display-ui.cjs.
+- a private display only reads explicitly approved, still-visible photographs and separately approved videos. Video reads require a named person, a whole-video clearance, a pinned source version and a muted-playback client on every range. The album is separate from the derived index. A verified owner curates it and a scoped server credential can only read. See [web/DISPLAY.md](../../web/DISPLAY.md), migrations 0023 to 0025, web/tests/display.test.ts, web/scripts/check-display.cjs and web/scripts/check-display-ui.cjs.
 - one writer builds the index: `cloud_enrich.py`, from Drive alone; the web app
   only reads it (and records answers); its Drive route is a read-only health check
 - its public log carries numbers only - never a path, a name or a description

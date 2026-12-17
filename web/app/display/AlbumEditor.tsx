@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 
 type Item = { id: string; hash: string | null; caption: string | null; date: string | null };
-type Review = { items: Item[]; batch?: boolean; position: number; total: number; canBatch?: boolean };
+type Review = { items: Item[]; batch?: boolean; position: number; total: number; canBatch?: boolean;
+  videoBatch?: boolean; videoCount?: number; canVideos?: boolean };
 type Selection = { count: number; revision: string };
+type Choice = "countNamed" | "approveNamed" | "withdrawNamed" | "countVideos" | "approveVideos" | "withdrawVideos";
 type Props = { albumId: string; selected: string | null; expires: number };
 
 export default function AlbumEditor({ albumId, selected, expires }: Props) {
@@ -16,11 +18,13 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
   const [expired, setExpired] = useState(false);
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
+  const [outside, setOutside] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [batch, setBatch] = useState<Review | null>(null);
   const [canBatch, setCanBatch] = useState(false);
   const [preview, setPreview] = useState<Selection | null>(null);
-  const [withdraw, setWithdraw] = useState(false);
+  const [manage, setManage] = useState(false);
+  const [withdraw, setWithdraw] = useState<"all" | "videos" | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
 
   async function read(position = 0, focus?: string | null): Promise<Review> {
@@ -50,16 +54,29 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
       if (found >= 0) { setAdding(false); setIndex(found); }
       if (review.batch) {
         setAdding(false);
-        if (selected && found < 0) setNotice("That picture is outside the selection. Showing the album.");
+        if (selected && found < 0) setOutside(true);
       }
       show(review);
     }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; clearTimeout(timer); };
   }, [albumId, selected, expires]);
 
-  if (expired) return <p role="alert" className="notice">Please sign out and sign back in to manage the album.</p>;
+  if (expired) return <section className="card stack">
+    <h1>Editing paused</h1>
+    <p role="alert">Your ten-minute editing session ended or the album is unavailable. Verify again to check your saved changes.</p>
+    <a className="btn mint" href="/gate?display=1">Verify owner email</a>
+    <a className="btn quiet" href="/">Back to Archives</a>
+  </section>;
   if (failed) return <div className="card stack"><p role="alert">We couldn’t check the album.</p>
     <button className="btn" onClick={() => location.reload()}>Try again</button></div>;
+  // A focused lookup can fall back to the first eligible item. Never offer
+  // another person's portrait ID as the result of that lookup.
+  if (outside) return <section className="card stack">
+    <h1>Photo outside this selection</h1>
+    <p>This picture isn’t approved for this display.</p>
+    <a className="btn mint" href="/find?type=photo">Find another photo</a>
+    <a className="btn quiet" href="/display">Review album</a>
+  </section>;
   if (!list) return <p role="status">Checking the album…</p>;
   const entry = adding ? undefined : list[index];
   const hash = adding ? selected : entry?.hash;
@@ -73,6 +90,7 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
       const body = form ? { hash, caption: form.get("caption") || null, date: form.get("date") || null } : { id: entry?.id };
       const r = await fetch(url, { method: form ? "POST" : "DELETE",
         headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (r.status === 401 || r.status === 404) setExpired(true);
       if (!r.ok) throw new Error();
       const result = await r.json();
       const review = await read(batch?.position);
@@ -89,33 +107,42 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
     } finally { setBusy(false); }
   }
 
-  async function selection(action: "countNamed" | "approveNamed" | "withdrawNamed") {
+  async function selection(action: Choice) {
     if (busy) return;
     setBusy(true); setNotice("");
+    const counting = action.startsWith("count");
+    const approving = action.startsWith("approve");
+    const videos = action.endsWith("Videos");
     try {
-      const body = action === "approveNamed" ? { action, ...preview } :
-        action === "withdrawNamed" ? { action, confirm: true } : { action };
+      const body = counting ? { action } : approving ? { action, ...preview } : { action, confirm: true };
       const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(body), cache: "no-store" });
-      if (r.status === 404) setExpired(true);
+      if (r.status === 401 || r.status === 404) setExpired(true);
       if (!r.ok) throw new Error();
       const result = await r.json();
-      if (action === "countNamed") {
+      if (counting) {
         if (result.count) setPreview({ count: result.count, revision: result.revision });
-        else setNotice("No visible photos currently have a named person.");
+        else setNotice(videos ? "No eligible videos with a named person." : "No visible photos currently have a named person.");
         return;
       }
-      const review = await read();
-      const approving = action === "approveNamed";
-      if (!result.ok || (approving ? !review.batch || review.total !== preview?.count :
-        review.batch || review.items.length)) throw new Error();
-      show(review); setIndex(0); setLoaded(null);
-      setNotice(approving ? "Selection approved." : "Selection withdrawn. The originals are safe.");
+      const review = await read(videos ? batch?.position : 0);
+      if (!result.ok) throw new Error();
+      if (videos) {
+        if (!review.batch || review.videoBatch !== approving ||
+          review.videoCount !== (approving ? preview?.count : 0)) throw new Error();
+        setNotice(approving ? "Videos approved." : "Videos withdrawn. Your photo selection is unchanged.");
+      } else {
+        if (approving ? !review.batch || review.total !== preview?.count :
+          review.batch || review.videoBatch || review.items.length) throw new Error();
+        setManage(approving);
+        setNotice(approving ? "Selection approved." : "Selection withdrawn. The originals are safe.");
+      }
+      show(review); setIndex(0);
     } catch {
       setNotice("Couldn’t confirm the selection. Reload the album and check before trying again.");
     } finally {
-      if (action !== "countNamed") setPreview(null);
-      setWithdraw(false); setBusy(false);
+      if (!counting) setPreview(null);
+      setWithdraw(null); setBusy(false);
     }
   }
 
@@ -133,7 +160,7 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
   }
 
   function go(i: number) {
-    setIndex(i); setAdding(false); setNotice(""); setConfirm(false); setLoaded(null);
+    setIndex(i); setAdding(false); setNotice(""); setConfirm(false);
   }
   return <section className="album-work" aria-label="Display album">
     {hash ? <img className="album-photo" key={hash} alt="Selected photograph"
@@ -142,15 +169,31 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
       : <p className="muted">{entry ? "Picture unavailable" : "No approved pictures yet"}</p>}
     <div className="card stack">
       <h1>{adding ? "Approve this photo?" : "Display album"}</h1>
-      {preview ? <>
+      {preview && manage ? <>
+        <p>Approve all {preview.count.toLocaleString("en-GB")} eligible videos with a named person, including groups?</p>
+        <p>Anyone nearby can see these videos. The display plays them muted. Files can contain sound. New videos won’t be added automatically.</p>
+        <button className="btn mint" disabled={busy} onClick={() => selection("approveVideos")}>Approve videos</button>
+        <button className="btn" disabled={busy} onClick={() => setPreview(null)}>Cancel</button>
+      </> : preview ? <>
         <p>Approve all {preview.count.toLocaleString("en-GB")} visible photos with a named person, including groups?</p>
         <p>Anyone nearby can see them. New photos won’t be added automatically.</p>
         <button className="btn mint" disabled={busy} onClick={() => selection("approveNamed")}>Approve all</button>
         <button className="btn" disabled={busy} onClick={() => setPreview(null)}>Cancel</button>
       </> : withdraw ? <>
-        <p>Remove the entire selection from the display? Originals stay in Archives. You can still add photos individually.</p>
-        <button className="btn tomato" disabled={busy} onClick={() => selection("withdrawNamed")}>Yes, withdraw selection</button>
-        <button className="btn" disabled={busy} onClick={() => setWithdraw(false)}>Cancel</button>
+        <p>{withdraw === "videos" ? "Remove all videos and keep the photos?" :
+          "Remove all selected photos and videos from the display?"} Originals stay in Archives. You can’t repeat this bulk approval.</p>
+        <button className="btn tomato" disabled={busy}
+          onClick={() => selection(withdraw === "videos" ? "withdrawVideos" : "withdrawNamed")}>
+          {withdraw === "videos" ? "Yes, withdraw videos" : "Yes, withdraw selection"}
+        </button>
+        <button className="btn" disabled={busy} onClick={() => setWithdraw(null)}>Cancel</button>
+      </> : manage && batch ? <>
+        <p>{batch.total.toLocaleString("en-GB")} approved photos{batch.videoBatch ?
+          " and " + batch.videoCount?.toLocaleString("en-GB") + " videos" : ""}.</p>
+        {batch.canVideos && <button className="btn mint" disabled={busy} onClick={() => selection("countVideos")}>Count named videos</button>}
+        <button className="btn" disabled={busy} onClick={() => { setManage(false); setNotice(""); }}>Review photos</button>
+        {batch.videoBatch && <button className="btn quiet small" disabled={busy} onClick={() => setWithdraw("videos")}>Withdraw videos</button>}
+        <button className="btn quiet small" disabled={busy} onClick={() => setWithdraw("all")}>Withdraw selection</button>
       </> : adding ? <form className="stack" onSubmit={e => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
         <p>Anyone near the display can see this photo. Only add details you know are right.</p>
         <label>Caption (optional)<input className="field" name="caption" maxLength={120} autoComplete="off" /></label>
@@ -168,18 +211,20 @@ export default function AlbumEditor({ albumId, selected, expires }: Props) {
           <button className="btn tomato" onClick={() => save()} disabled={busy}>Yes, remove it</button>
           <button className="btn" onClick={() => setConfirm(false)} disabled={busy}>Cancel</button>
         </> : <>
-          {shown && !batch && <>
+          {shown && <>
             {(entry.caption || entry.date) && <p className="album-caption">{[entry.caption, entry.date].filter(Boolean).join(" · ")}</p>}
             <label>Portrait ID<input className="field" value={entry.id} onFocus={e => e.target.select()} readOnly /></label>
-            <button className="btn mint" onClick={() => copy(entry.id)}>Copy portrait ID</button>
+            <button className="btn mint" disabled={busy} onClick={() => copy(entry.id)}>Copy portrait ID</button>
           </>}
           <button className="btn" onClick={() => { setConfirm(true); setNotice(""); }}>Remove from display</button>
         </>}
       </> : <p>Open a photograph and choose “About this photo”, then “Display album”.</p>}
-      {!adding && !preview && !withdraw && !confirm && <>
+      {!adding && !preview && !withdraw && !confirm && !manage && <>
         {canBatch && <button className="btn mint" disabled={busy} onClick={() => selection("countNamed")}>Count named photos</button>}
-        {batch && <button className="btn quiet small" disabled={busy} onClick={() => setWithdraw(true)}>Withdraw selection</button>}
-        <a className="btn small quiet" href="/find?type=photo">{batch ? "Find a photo to review" : "Find another photo"}</a>
+        {batch ? <div className="row album-nav">
+          <button className="btn quiet small" disabled={busy} onClick={() => { setManage(true); setNotice(""); }}>Photos &amp; videos</button>
+          <a className="btn small quiet" href="/find?type=photo">Find photo</a>
+        </div> : <a className="btn small quiet" href="/find?type=photo">Find another photo</a>}
       </>}
       <p role="status">{busy ? "Checking the album…" : notice}</p>
     </div>

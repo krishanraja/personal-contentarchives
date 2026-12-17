@@ -110,7 +110,7 @@ export async function mediaRange(fileId: string, from: number, to: number): Prom
   const u = new URL(`https://www.googleapis.com/drive/v3/files/${fileId}`);
   u.searchParams.set("alt", "media");
   u.searchParams.set("supportsAllDrives", "true");
-  return fetch(u, { headers: { authorization: `Bearer ${await driveToken()}`, range: `bytes=${from}-${to}` } });
+  return fetch(u, { cache: "no-store", headers: { authorization: `Bearer ${await driveToken()}`, range: `bytes=${from}-${to}` } });
 }
 
 export async function download(fileId: string): Promise<Buffer> {

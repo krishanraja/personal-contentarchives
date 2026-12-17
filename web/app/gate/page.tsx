@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 // What /api/access answered, said plainly. A calm one is blue; a problem is red.
 const SAID: Record<string, [string, "calm" | "red"]> = {
+  owner: ["Enter the authorised owner email to edit this album.", "red"],
   email: ["That doesn't look like an email address. Check it and try again.", "red"],
   name: ["Type your first name first.", "red"],
   wrong: ["That's not the code. Check the email and try again.", "red"],
@@ -21,18 +22,19 @@ const SAID: Record<string, [string, "calm" | "red"]> = {
   sent: ["We've emailed you a link. It can take a minute to arrive.", "calm"],
 };
 
-const different = <Ask op="reset" label="Use a different email" busy="One moment…" tint="quiet" />;
-
 // Signing in, one step at a time (Krish, 2026-10-23: no approving each person):
 // your email; if you are new, your first name; then tap the link we email you,
 // or type its code here. The email typed is kept in a signed cookie, so coming
 // back later carries on.
-export default async function Gate({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+export default async function Gate({ searchParams }: { searchParams: Promise<{ e?: string; display?: string }> }) {
   const ua = (await headers()).get("user-agent") || "";
-  const said = (await searchParams).e || "";
+  const { e: said = "", display } = await searchParams;
+  const ownerGate = display === "1";
+  const action = ownerGate ? "/api/access?display=1" : "/api/access";
+  const different = <Ask action={action} op="reset" label="Use a different email" busy="One moment…" tint="quiet" />;
   const email = await verifyAsking((await cookies()).get(ASKING)?.value);
   const p = email ? await person(email) : null;
-  const step = stepFor(email, p?.status || null);
+  const step = ownerGate && p?.status !== "yes" ? "email" : stepFor(email, p?.status || null);
   const [msg, tone] = SAID[said] || ["", "calm"];
   const note = <p id="gate-msg" role="alert" className={msg ? (tone === "red" ? "notice error" : "notice") : "sr"}>{msg}</p>;
   const addr = <span className="gate-addr">{email}</span>;
@@ -40,7 +42,11 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
     <main className="page middle gate">
       {/* what is happening: on a phone on its side, beside what to do */}
       <div className="gate-side stack">
-        <GateHead />
+        {ownerGate ? <>
+          <h1>Display album</h1>
+          <p className="gate-lead">Verify the owner email to edit for ten minutes.</p>
+          <a href="/">Back to Archives</a>
+        </> : <GateHead />}
         {inAppBrowser(ua) && (
           <div className="notice" style={{ flex: "none" }}>
             <strong>Tip:</strong> tap the <strong>⋯</strong> menu and choose <strong>Open in Chrome</strong> or <strong>Open in Safari</strong>. Then it will remember you next time.
@@ -51,7 +57,7 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
       </div>
       <div className="card" style={{ flex: "none" }} data-step={step}>
         {step === "email" && <>
-          <Ask op="start" label="Email me a link" busy="Sending…" tint="tomato">
+          <Ask action={action} op="start" label="Email me a link" busy="Sending…" tint="tomato">
             <label className="big" htmlFor="email">Your email</label>
             <input id="email" name="email" type="email" className="field" required
               autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -60,7 +66,7 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
           {note}
         </>}
         {step === "name" && <>
-          <Ask op="join" label="Email me a link" busy="Sending…" tint="mint" pair>
+          <Ask action={action} op="join" label="Email me a link" busy="Sending…" tint="mint" pair>
             <label className="big" htmlFor="name">Your first name</label>
             <input id="name" name="name" className="field" required minLength={2} maxLength={40}
               autoComplete="given-name" autoCapitalize="words" enterKeyHint="send" placeholder="Your first name"
@@ -74,7 +80,7 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
           {different}
         </>}
         {step === "code" && <>
-          <Ask op="code" label="Open" busy="Opening…" tint="tomato" pair>
+          <Ask action={action} op="code" label="Open" busy="Opening…" tint="tomato" pair>
             <label className="big" htmlFor="code">Your code</label>
             <input id="code" name="code" className="field" required
               inputMode="numeric" autoComplete="one-time-code" autoCorrect="off" spellCheck={false}
@@ -82,8 +88,8 @@ export default async function Gate({ searchParams }: { searchParams: Promise<{ e
           </Ask>
           {note}
           <div className="row">
-            <Ask op="resend" label="Send again" busy="Sending…" tint="quiet" />
-            <Ask op="reset" label="Change email" busy="One moment…" tint="quiet" />
+            <Ask action={action} op="resend" label="Send again" busy="Sending…" tint="quiet" />
+            <Ask action={action} op="reset" label="Change email" busy="One moment…" tint="quiet" />
           </div>
         </>}
       </div>
