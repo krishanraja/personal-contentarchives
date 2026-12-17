@@ -113,7 +113,7 @@ export type Sent = "sent" | "wait" | "many" | "mail";
 // A new link and code, emailed. The one before it still works until it runs
 // out, so an email that arrived late is not wrongly refused; any older ones
 // stop. A new code also gives back the wrong tries.
-export async function sendCode(p: Person, ih: string, site: string): Promise<Sent> {
+export async function sendCode(p: Person, ih: string, site: string, display = false): Promise<Sent> {
   const code = newCode();
   const life = CODE_MINUTES;
   const made = await locked(`code:${p.email}`, async (tx) => {
@@ -140,7 +140,7 @@ export async function sendCode(p: Person, ih: string, site: string): Promise<Sen
     return row.id as string;
   });
   if (made === "wait" || made === "many") return made;
-  const link = `${site}/in?t=${encodeURIComponent(await signLink(p.email, code, life * 60))}`;
+  const link = `${site}/in?t=${encodeURIComponent(await signLink(p.email, code, life * 60))}` + (display ? "&display=1" : "");
   const went = await deliver(codeMail(p.email, p.name, code, { minutes: life, link }),
     () => sql()`delete from access_codes where id = ${made}`);
   return went ? "sent" : "mail";

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { admit, checkCode, cleanCode, join, lock, normEmail, normName, person, sendCode, start, type Checked } from "@/lib/access";
 import { clientIp, ipHash } from "@/lib/gate";
 import { need } from "@/lib/env";
-import { verifiedEmailSession } from "@/lib/display-auth";
+import { isDisplayOwner, verifiedEmailSession } from "@/lib/display-auth";
 import { ASKING, ASKING_AGE, COOKIE, ME, cookieOptions, signAsking, signMe, verifyAsking, verifyLink } from "@/lib/session";
 
 // Every step of signing in is a plain form posted here, answered with the next
@@ -14,7 +14,18 @@ const SAY: Record<string, string> = { wait: "wait", many: "many", mail: "mail", 
 export async function POST(req: NextRequest) {
   const form = await req.formData().catch(() => null);
   const get = (k: string) => String(form?.get(k) || "");
-  const go = (to: string) => NextResponse.redirect(new URL(to, req.url), 303);
+  // Fixed destinations only. The flag carries navigation, never authority.
+  const display = req.nextUrl.searchParams.get("display") === "1";
+  const go = (to: string) => {
+    const url = new URL(to, req.url);
+    if (display && url.pathname === "/gate") url.searchParams.set("display", "1");
+    return NextResponse.redirect(url, 303);
+  };
+  const retryOwner = () => {
+    const res = go("/gate?e=owner");
+    res.cookies.delete(ASKING);
+    return res;
+  };
   const back = (said?: string) => go(said && SAY[said] ? `/gate?e=${SAY[said]}` : "/gate");
   const op = get("op");
   const ih = ipHash(clientIp(req.headers.get("x-forwarded-for")), need("SESSION_SECRET"));
@@ -31,7 +42,10 @@ export async function POST(req: NextRequest) {
   if (op === "start") {
     const email = normEmail(get("email"));
     if (!email) return go("/gate?e=email");
-    const res = back(await start(email, ih, site));   // "new" and "no" are shown from the cookie
+    // Don't enrol anyone here or reveal which active address owns the album.
+    const active = display ? await person(email) : null;
+    if (display && active?.status !== "yes") return retryOwner();
+    const res = back(active ? await sendCode(active, ih, site, true) : await start(email, ih, site));
     res.cookies.set(ASKING, await signAsking(email), cookieOptions(ASKING_AGE));
     return res;
   }
@@ -51,13 +65,15 @@ export async function POST(req: NextRequest) {
   if (!email) return go("/gate");
 
   if (op === "join") {
+    if (display) return retryOwner();
     const name = normName(get("name"));
     if (!name) return go("/gate?e=name");
     return back(await join(email, name, ih, site));
   }
   if (op === "resend") {
     const p = await person(email);
-    return back(p && p.status !== "no" ? await sendCode(await admit(p), ih, site) : undefined);
+    if (display && p?.status !== "yes") return retryOwner();
+    return back(p && p.status !== "no" ? await sendCode(await admit(p), ih, site, display) : undefined);
   }
   if (op === "code") return signedIn(await checkCode(email, cleanCode(get("code")), ih), email);
   return go("/gate");
@@ -72,8 +88,9 @@ export async function POST(req: NextRequest) {
       }
       return go(`/gate?e=${out.why}`);
     }
+    if (display && !isDisplayOwner(verifiedAddress)) return retryOwner();
     const who = out.name.toLowerCase();
-    const res = go("/");
+    const res = go(display ? "/display" : "/");
     res.cookies.set(COOKIE, await verifiedEmailSession(who, verifiedAddress), cookieOptions());
     res.cookies.set(ME, await signMe(who), cookieOptions());
     res.cookies.delete(ASKING);

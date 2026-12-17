@@ -1,23 +1,35 @@
 import { cookies } from "next/headers";
 import { COOKIE, verify } from "./session";
-import { mayCurate } from "./display-auth";
+import { displayId, mayCurate } from "./display-auth";
 import { uuid } from "./display";
 import { sql } from "./db";
 
-// A deliberate, server-side choice of exactly one display. Never guess which
-// destination the owner intended or accept a destination from a viewer link.
-export async function displayAccess() {
-  const albumId = process.env.DISPLAY_ALBUM_ID;
-  if (!albumId || !uuid.test(albumId)) return null;
+type Status = "verify" | "setup" | "inactive" | "unavailable" | { albumId: string; expires: number };
+
+// A viewer must never learn which album is configured, even when it is missing.
+export async function displayStatus(): Promise<Status> {
   const token = (await cookies()).get(COOKIE)?.value;
+  const s = await verify(token);
+  if (!s) return "verify";
   try {
-    const s = await verify(token);
-    if (!s || !await mayCurate(token)) return null;
+    if (!await mayCurate(token)) return "verify";
+  } catch {
+    return "verify";
+  }
+  const albumId = displayId();
+  if (!uuid.test(albumId)) return "setup";
+  try {
     const [a] = await sql()`select id from display_albums where id = ${albumId}
       and revoked_at is null and expires_at > now()`;
-    return a ? { albumId, expires: (s.iat + 600) * 1000 } : null;
+    return a ? { albumId, expires: (s.iat + 600) * 1000 } : "inactive";
   } catch {
-    // Deployment ordering or unavailable curation must not break the viewer.
-    return null;
+    return "unavailable";
   }
+}
+
+// Unavailable curation must not break the ordinary photo viewer.
+export async function displayAccess() {
+  if (!uuid.test(displayId())) return null;
+  const status = await displayStatus();
+  return typeof status === "string" ? null : status;
 }

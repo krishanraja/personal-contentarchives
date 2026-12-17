@@ -1,4 +1,4 @@
-# Private photo display
+# Private photo and video display
 
 Stage 13 owns the display album. Migration `0023_display_albums.sql` starts empty. The index writer, classifications, face assignments and originals stay unchanged. A display grant permits reading one selection. It cannot curate it, search the archive or open an ordinary archive page.
 
@@ -11,7 +11,9 @@ Stage 13 owns the display album. Migration `0023_display_albums.sql` starts empt
 
 ## Owner controls
 
-On a trusted desktop, sign in with the owner email. If the browser was already signed in, sign out and sign in again. The editor closes ten minutes after verification. Keep this session off the shared display.
+On a trusted desktop, open `/display`. Choose **Verify owner email** if asked, or go directly to `/gate?display=1`. Enter the exact address configured as the owner. Enter the code here or open the emailed link on the same trusted computer and press **Open the display album**. Verification returns to the editor without signing out of the archive. Editing closes ten minutes after verification. Keep this session off the shared display.
+
+A remembered name never grants access. After verification, the editor distinguishes missing configuration from an inactive grant or a temporary album error. Check the designated album and its expiry without changing permissions. After an interruption, verify again and check saved selections before repeating an action.
 
 1. Find the picture you want. Open **About this photo** and choose **Display album**. This link appears on desktop for eligible owner sessions, on photos only.
 2. Check the whole picture. A caption and date are optional. Choose **Approve for display**. The confirmation appears after the album is read back.
@@ -24,9 +26,17 @@ On the designated empty display, the owner can choose **Count named photos**. Re
 
 The owner can review the selection, remove one picture, or withdraw the whole selection. Removal never changes an original or its name. To preserve withdrawals, bulk approval is unavailable after removal. The server checks visibility, current names and source fingerprints on every read. The ordinary 500-item manual limit remains in force outside a named selection.
 
-Each 20-minute interval serves up to 60 items in a stable order, with 20 per page by default. A change to the eligible set or the interval invalidates existing cursors. The selection advances with time even if the display is offline.
+To use a portrait from this selection, choose **Review photos**, then **Find photo**. Open a clear solo picture, choose **About this photo** and **Display album**, and check the image before using **Copy portrait ID**. The ID works independently of the current slideshow window. A picture that is hidden or outside the selection cannot be used. If the editor says the photo is outside the selection, choose a different portrait. It will never offer a substitute ID.
+
+Each 20-minute interval serves up to 60 photos in a stable order, with 20 per page by default. A change to the eligible set or the interval invalidates existing cursors. The selection advances with time even if the display is offline.
 
 Apply migration `0024_display_named_batches.sql` after 0023, with separate authorization, before releasing the server. Use the existing grant. No token, scheduler, permission expansion or new storage is required. To roll back, first withdraw the selection in the editor and confirm the album is empty. Leave the additive migration in place and restore the earlier web build. Keep the grant expiry unchanged.
+
+### Optional videos
+
+Apply `0025_display_named_videos.sql` after 0024 with separate authorization. Existing approvals stay photo-only. On the named photo selection, open **Photos & videos**, choose **Count named videos**, review the count and confirm **Approve videos**. Only visible, successfully reviewed MP4 and WebM videos with a current name, a source ID and a checksum qualify. Groups count. Each mixed interval adds up to six videos. The display plays them muted. The source bytes may contain audio.
+
+**Withdraw videos** leaves the photos in place. **Withdraw selection** removes both approvals. Neither operation changes the originals. After withdrawal the corresponding bulk approval cannot be repeated. Before rolling back to a photo-only build, withdraw videos and verify the count returns to zero.
 
 ### Integration details
 
@@ -38,14 +48,17 @@ Apply migration `0024_display_named_batches.sql` after 0023, with separate autho
 
 ## Server reader
 
-Send `Authorization: Bearer <token>` and `X-Display-Album: <expected UUID>` on both routes. Validate the returned album ID as well. Use HTTPS and never forward credentials or upstream headers to the browser.
+Send `Authorization: Bearer <token>` and `X-Display-Album: <expected UUID>` on all routes. Validate the returned album ID as well. Use HTTPS and never forward credentials or upstream headers to the browser.
 
 A reader can require at least one named person by sending `X-Display-People: named` on **both** requests. Check for the same response header before accepting a manifest or image. The live `photo_people` view supplies membership, including corrections. Group photos qualify. Blank names and unknown labels do not. The reader receives no extra person data. Approvals and current visibility still apply, including after loading the bytes. An empty filtered manifest is valid. Other filter values return 400. For manual albums omitting the header preserves the original display behaviour. A named selection always enforces the filter, regardless of header.
+
+For mixed playback send both `X-Display-People: named` and `X-Display-Video: muted` when reading the manifest and video ranges. Require the echoed headers and keep playback muted. A video has `kind: "video"` and its own opaque ID. Use the ordinary image route for photos. Clients omitting video mode continue receiving photos only.
 
 | GET route | Response |
 | --- | --- |
 | `/api/slideshow?limit=20&cursor=<opaque>` | JSON with `albumId`, `revision`, `items`, `nextCursor`. Omit cursor on page one. Limit defaults to 20, maximum 40. |
 | `/api/slideshow/image/<id>` | A private JPEG with long side at most 1600 pixels, using the archive's rotation and resizing path. |
+| `/api/slideshow/video/<id>` | A 206 response with one bounded media range. Send a single `Range: bytes=<start>-<end>` and follow the returned `Content-Range`. |
 
 Each item contains an opaque UUID `id` and nullable `caption`, `date`, `aspectRatio`. The revision covers all currently eligible items and their turns, even beyond the page. The server rechecks the grant, explicit approval, index binding and current `photos.visible` for each image, including after waiting for storage. The archive writer remains responsible for detecting upstream changes. No endpoint accepts a raw photo hash as a display ID.
 
@@ -55,4 +68,4 @@ Each item contains an opaque UUID `id` and nullable `caption`, `date`, `aspectRa
 
 ## Synthetic checks
 
-Run `npm test`, `npm run typecheck` and `npm run build` in `web/`. To repeat the isolated SQL and handler check, make a local copy of `@electric-sql/pglite` 0.5.8 available via the optional test-only `DISPLAY_TEST_PGLITE` module path and run `node --import tsx scripts/check-display.cjs`. It applies 0023 and 0024 twice in memory on a minimal schema, substitutes synthetic bytes and never uses a live database. With `CHROME_PATH` set to a local Chromium executable, `node scripts/check-display-ui.cjs` renders the actual editor with an in-memory test image and intercepted routes, exercises approval, ID copying, cancellation and removal, and checks fit at three desktop sizes. The full pgvector migration sequence and browser flows in [README](README.md) remain additional checks.
+Run `npm test`, `npm run typecheck` and `npm run build` in `web/`. To repeat the isolated SQL and handler check, make a local copy of `@electric-sql/pglite` 0.5.8 available via the optional test-only `DISPLAY_TEST_PGLITE` module path and run `node --import tsx scripts/check-display.cjs`. It applies 0023, 0024 and 0025 twice in memory on a minimal schema, substitutes synthetic bytes and never uses a live database. With `CHROME_PATH` set to a local Chromium executable, `node scripts/check-display-ui.cjs` renders the actual editor with an in-memory test image and intercepted routes, exercises independent photo and video approvals, portrait ID copying, cancellation, withdrawal and expiry, and checks fit at three desktop sizes. The full pgvector migration sequence and browser flows in [README](README.md) remain additional checks.

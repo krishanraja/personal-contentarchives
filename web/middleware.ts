@@ -14,24 +14,26 @@ export async function middleware(req: NextRequest) {
   // through both: reopened by a phone that is already in, either one would ask
   // again for what it already knows. Home instead; only "Not you?" (/who?change)
   // opens the name screen for someone who has one.
-  if (pathname === "/gate" || pathname === "/who") {
+  // The display editor can ask for fresh email verification without signing out.
+  const ownerGate = pathname === "/gate" && req.nextUrl.searchParams.get("display") === "1";
+  if ((pathname === "/gate" && !ownerGate) || pathname === "/who") {
     const s = await verify(req.cookies.get(COOKIE)?.value);
     const named = s && (s.who || await verifyMe(req.cookies.get(ME)?.value));
     if (s && (pathname === "/gate" || (named && !req.nextUrl.searchParams.has("change")))) {
       return NextResponse.redirect(new URL("/", req.url));
     }
   }
-  // Only these two read paths authenticate with a scoped bearer instead.
+  // Only these read paths authenticate with a scoped bearer instead.
   // They reject browser sessions and verify the token against the database.
   if (req.method === "GET" && (pathname === "/api/slideshow" ||
-      /^\/api\/slideshow\/image\/[0-9a-f-]{36}$/.test(pathname))) return NextResponse.next();
+      /^\/api\/slideshow\/(?:image|video)\/[0-9a-f-]{36}$/.test(pathname))) return NextResponse.next();
   if (OPEN.some((re) => re.test(pathname))) return NextResponse.next();
   const s = await verify(req.cookies.get(COOKIE)?.value);
   const api = pathname.startsWith("/api/") || pathname.startsWith("/img/") || pathname.startsWith("/face/")
     || pathname.startsWith("/video/");
   if (!s) {
     if (api) return new NextResponse("sign in first", { status: 401 });
-    return NextResponse.redirect(new URL("/gate", req.url));
+    return NextResponse.redirect(new URL(pathname === "/display" ? "/gate?display=1" : "/gate", req.url));
   }
   if (!s.who && pathname !== "/who") {
     // signed in but the session has no name: if this phone said who it is

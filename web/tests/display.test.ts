@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 describe("a read-only album", () => {
-  it("limits middleware delegation to the two read routes", async () => {
+  it("limits middleware delegation to scoped read routes", async () => {
     for (const path of ["", "/image/" + id])
       expect((await middleware(new NextRequest(url + path))).status).toBe(200);
     for (const path of ["/edit", "/image/" + id + "/more", "/image/drive-id"])

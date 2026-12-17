@@ -35,6 +35,12 @@ async function run(){
   require.cache[require.resolve('../lib/db.ts')] = {exports:{ sql:()=>db },loaded:true}
   let fetches=0, onFetch=null
   require.cache[require.resolve('../lib/media.ts')] = {exports:{photoBytes: async()=>{fetches++;await onFetch?.();return Buffer.from('jpeg bytes')}},loaded:true}
+  let videoFetches=0, duringVideo=null
+  require.cache[require.resolve('../lib/drive.ts')] = {exports:{mediaRange: async()=>{
+    videoFetches++
+    await duringVideo?.()
+    return new Response('clip',{status:206,headers:{'content-range':'bytes 0-3/4'}})
+  }},loaded:true}
   const { NextRequest } = require('next/server')
   const { verifiedEmailSession } = require('../lib/display-auth.ts')
   const { GET:ownerGet,POST,DELETE } = require('../app/api/display-album/route.ts')
@@ -133,6 +139,11 @@ async function run(){
   assert.equal(review.batch,true)
   assert.equal(review.total,640)
   assert.equal(review.items.length,1)
+  assert.equal(review.canVideos,false) // the server can go first
+  assert.equal((await choose('countVideos')).status,409)
+  await pg.exec(load('migrations/0009_video_checks.sql'))
+  await pg.exec(load('migrations/0025_display_named_videos.sql'))
+  await pg.exec(load('migrations/0025_display_named_videos.sql'))
   const pick=(id,query='')=>slideshow(new Request('https://example.test/api/slideshow'+query,
     {headers:{authorization:'Bearer '+batchToken,'x-display-album':grant}}),id)
   async function windowItems(){
@@ -173,6 +184,74 @@ async function run(){
   assert.equal((await change('DELETE',{id:first[0]},grant)).status,200)
   assert.equal((await pick(first[0])).status,404)
   assert.equal((await (await change('GET',undefined,grant)).json()).total,639)
+  // Video approval must be separate, current, pinned and explicitly negotiated.
+  const videoReview=async()=>await (await change('GET',undefined,grant)).json()
+  assert.equal((await videoReview()).canVideos,true)
+  const mixed=(id,query='')=>slideshow(new Request('https://example.test/api/slideshow'+query,
+    {headers:{authorization:'Bearer '+batchToken,'x-display-album':grant,'x-display-video':'muted','x-display-people':'named'}}),id,!!id)
+  const previewVideos=async()=>await (await choose('countVideos')).json()
+  assert.equal((await previewVideos()).count,0)
+  await pg.exec(`insert into photos(hash,drive_id,md5,media)
+    select 'clip-'||n, 'file-'||n, 'sum-'||n, 'video' from generate_series(1,8) n;
+    insert into photo_people select hash,'Sample One' from photos where hash like 'clip-%';
+    insert into photo_people values ('clip-1','Sample Two');
+    insert into video_checks(hash,status,mime) select hash,'ok','video/webm' from photos where hash like 'clip-%';
+    update video_checks set status='held' where hash='clip-2';
+    update photos set md5=null where hash='clip-3';
+    update video_checks set mime='video/other' where hash='clip-4';
+    update photos set hidden=true where hash='clip-5';
+    update photos set drive_id=null where hash='clip-6';
+    update photo_people set name='Unknown' where hash='clip-7';
+    update video_checks set status='unplayable' where hash='clip-8';`)
+  const videos=await previewVideos()
+  assert.deepEqual(Object.keys(videos).sort(),['count','revision'])
+  assert.equal(videos.count,1)
+  assert.equal((await choose('approveVideos',{count:1})).status,409)
+  await pg.exec("update photos set md5='replaced' where hash='clip-1'")
+  assert.equal((await choose('approveVideos',videos)).status,409)
+  assert.equal((await choose('approveVideos',await previewVideos())).status,200)
+  assert.equal((await choose('approveVideos',videos)).status,409)
+  const ownerVideos=await videoReview()
+  assert.equal(ownerVideos.videoCount,1)
+  assert.equal(ownerVideos.videoBatch,true)
+  assert.equal(ownerVideos.canVideos,false)
+  await pg.exec("update photos set hidden=false where hash='clip-5'") // no automatic additions
+  await windowItems() // legacy photo-only pages remain intact
+  const head=await mixed()
+  assert.equal(head.headers.get('x-display-video'),'muted')
+  const nextVideo=(await head.json()).nextCursor
+  const videoPage=await (await mixed(undefined,'?cursor='+nextVideo)).json()
+  const clip=videoPage.items.find(item=>item.kind==='video')
+  assert.deepEqual(clip,{id:clip.id,caption:null,date:null,kind:'video',aspectRatio:null})
+  assert.equal((await pick(clip.id)).status,404)
+  assert.equal((await mixed(first[1])).status,404)
+  const stream=await mixed(clip.id)
+  assert.equal(stream.status,206)
+  assert.equal(stream.headers.get('content-type'),'video/webm')
+  assert.equal(await stream.text(),'clip')
+  for(const update of ["md5='other'", "drive_id='another'", 'hidden=true']){
+    await pg.exec("update photos set "+update+" where hash='clip-1'")
+    assert.equal((await mixed(clip.id)).status,404)
+    await pg.exec("update photos set hidden=false,md5='replaced',drive_id='file-1' where hash='clip-1'")
+  }
+  await pg.exec("update video_checks set status='held' where hash='clip-1'")
+  assert.equal((await mixed(clip.id)).status,404)
+  assert.equal((await mixed(undefined,'?cursor='+nextVideo)).status,409)
+  assert.equal(videoFetches,1)
+  await pg.exec("update video_checks set status='ok' where hash='clip-1'")
+  duringVideo=()=>pg.exec("delete from photo_people where hash='clip-1'")
+  const lost=await mixed(clip.id)
+  assert.equal(lost.status,404)
+  assert.equal(await lost.text(),'')
+  duringVideo=null
+  await pg.exec("insert into photo_people values ('clip-1','Example')")
+  assert.equal((await choose('withdrawVideos')).status,409)
+  assert.equal((await choose('withdrawVideos',{confirm:true})).status,200)
+  assert.equal((await mixed(clip.id)).status,404)
+  assert.equal((await choose('countVideos')).status,409)
+  assert.equal((await videoReview()).videoCount,0)
+  assert.equal((await pick(first[1])).status,200)
+  console.log('PASS isolated video approval, review, stale selection, scoped manifest, current visibility and moderation, withdrawal.')
   assert.equal((await choose('withdrawNamed')).status,409)
   assert.equal((await choose('withdrawNamed',{confirm:true})).status,200)
   assert.equal((await pick(first[1])).status,404)
@@ -186,7 +265,8 @@ async function run(){
   assert.equal((await named()).status,401)
   for(const role of ['anon','authenticated']) {
     await pg.exec("set role "+role)
-    for(const table of ['display_albums','display_items','display_eligible','display_named_candidates']) await assert.rejects(pg.query('select * from '+table), /permission denied/)
+    for(const table of ['display_albums','display_items','display_eligible','display_named_candidates',
+      'display_video_items','display_named_video_candidates','display_video_eligible']) await assert.rejects(pg.query('select * from '+table), /permission denied/)
     await pg.exec("reset role")
   }
   await pg.close()
