@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/contentarchives
 product: contentarchives
-as_of: 2026-12-17
-head: 5f24696
+as_of: 2026-12-20
+head: a467d21
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,19 +30,14 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-17)
+## Where it is right now (as of 2026-12-20)
 
 <!-- north-star-state {"week_of": "2026-10-26", "week_target": 25.0, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured yet, against 25% this week, on the way to 100% by 16 November 2026. A bold swing every day; work that does not move the number waits.
 
 Lifecycle: building.
 
-- The private display ranks current approved memories by an optional first-name choice. The rotating list is scoped to the designated reader. The older display now computes its revision stamp once per statement. Checked approval isolation and rotation with invented media. (2026-12-17)
-- The shared display can use explicitly listed owner mailboxes. Gallery access stays separate. Display-only codes can open the configured album's counts and snapshot controls for ten minutes. A verified viewer without editing rights gets a clear explanation. (2026-12-17)
-- The display editor accepts fresh owner verification and copies approved portrait IDs after bulk selection. Named videos require their own count, approval and withdrawal. Existing approvals remain photo-only. (2026-12-17)
-- The owner can review and confirm a one-time selection of visible named stills for the designated empty display. Local tests cover approval, rotation, withdrawal, privacy and access checks. No live changes. (2026-12-16)
-- The Stage 13 slideshow reader can require a named person in each approved, visible photo. Groups qualify. Both the list and the image check current tags. A second check after fetching bytes catches the last name being removed. No names are returned by the filter. Existing readers can omit the header. No schema changes. (2026-12-15)
-- **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
-- **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and whether a scheduled run has completed is unverified from the code. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
+- **The private display album is built and unreleased as a live feature**: owner-approved memories only, a separate revocable reader, named-person and one-time named-photo selection, display-only codes, and photo-only approvals unless named videos are approved separately. Local tests cover approval, rotation, withdrawal, privacy and access checks; the installed tablet is unchecked. Record: `web/DISPLAY.md`, `stages/13_app/STAGE.md`. (2026-12-17)
+- **The family app is live at archives.krishraja.com, and new people sign in on their own** (`92edf98`, `web/lib/access.ts`: an email brings a link and a code, and only Krish's 'no' stops someone), lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and whether a scheduled run has completed is unverified from the code. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
 - **The app and its database live in London** (Krish, 2026-10-12): Vercel `lhr1`, Supabase eu-west-2. Whether `archives-move.yml` ran and its counts matched, and whether a full independent moderation audit has completed, are unverified from the code.
 - **The library answers in words and events**: 85,368 descriptions embedded, 1,388 events; `place` (52%) and `date_taken` (56%) are the two axes it still cannot see (`40cd00c`, `a9d4da7`, `d983a8f`).
 - **The cloud mirror was re-proven by mount**: 444 of 444 sampled files matched their md5 (`d38e973`); library 85,480 files / 926.5 GB on D: and Drive, zero duplicate content, chronology one level deep and split Personal/Communal.
@@ -52,6 +47,7 @@ Lifecycle: building.
 
 ## What changed recently
 
+- Private display album, 2026-12-14 to 2026-12-17 (#41, #43 to #47): a family tablet needed to show approved memories without opening the gallery, so the display got its own revocable reader and owner-only approvals (`2a23e02`). It then gained a named-person filter that re-checks current tags before and after fetching bytes (`7ee5f53`), one-time named-photo selection (`f30c2a0`), separate approval for muted video (`2d7a18d`), owner mailboxes verified independently of gallery membership (`b74434d`), and a chosen-person priority inside the approved rotation (`2d2e1cb`). Migrations 0023 to 0026; 121 tests passed at the first release. (2026-12-17)
 - the North Star now names what it serves above it (the Serves line Krish approved on 2026-11-29), so the auditor's vision check can trace its number to the Ikigai or the priority ladder. (2026-11-29)
 - Documentation brought up to date with the code: README now says what the repository does for Krish and its place in his second brain, and indexes the North Star, capture routes, learnings register and harness context; em dashes taken out of the living docs (README, ARCHITECTURE, PRODUCT, ORGANISING, MACHINE-HYGIENE, the machine-hygiene README); 68 decorative banner comment lines across 22 code files reduced to plain comments, with no change to behaviour. Every documented python command and flag resolves; the remaining unresolved paths are runtime files on the library machine, scripts kept outside the repository, other repositories' paths and dated history. (2026-11-29)
 - tools/track.py now reads the nightly writer's newest drive-sync receipt into STATE.json as cloud_run (numbers only, "not checked" without the ARCHIVES_ pair, never zeros), pinned by tests/test_track_cloud_run.py; docs/CAPTURE.md sets out how a new capture is meant to reach the Personal folder, every route proposed. (2026-11-29)
@@ -59,11 +55,12 @@ Lifecycle: building.
 ## What is next and what is waiting on Krish
 
 - Next (2026-12-17): Check the installed tablet after the coordinated release. Confirm that returning to everyone and leaving a selection over London midnight both restore even rotation.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): reload Home and check the three pinned faces (Krish, Jyoti, Bhasker); migration `0022` is applied live.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): sign in once from a fresh address to confirm the link email arrives.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
-- Waiting on Krish (as of 2026-12-01, nothing in the 2026-11-29 changes touches it, so unchanged from the 2026-10-29 record): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
-- Waiting on Krish (as of 2026-12-01, from the 2026-09-11 list in `RESUME.md`; no non-steward commit since 2026-10-31): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
+- Waiting on Krish (as of 2026-12-20, nothing in the display work since 2026-11-29 touches it, so unchanged from the 2026-10-29 record): reload Home and check the three pinned faces (Krish, Jyoti, Bhasker); migration `0022` is applied live.
+- Waiting on Krish (as of 2026-12-20, nothing in the display work since 2026-11-29 touches it, so unchanged from the 2026-10-29 record): sign in once from a fresh address to confirm the link email arrives.
+- Waiting on Krish (as of 2026-12-20, nothing in the display work since 2026-11-29 touches it, so unchanged from the 2026-10-29 record): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
+- Waiting on Krish (as of 2026-12-20, nothing in the display work since 2026-11-29 touches it, so unchanged from the 2026-10-29 record): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
+- Waiting on Krish (as of 2026-12-20, from the 2026-09-11 list in `RESUME.md`; no commit since touches it): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
+- Waiting on Krish: `now-notes/2026-12-14-private-display.md` is malformed for the fold (its North Star line must read `North Star check (2026-12-14): holds.` or `recalibration proposed. <why>`); a session that re-read the North Star must fix it, the steward cannot.
 - North Star check (2026-12-17): holds.
 
 ## Read next
