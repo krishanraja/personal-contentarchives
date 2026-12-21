@@ -46,8 +46,8 @@ CLOUD_RUN_FIELDS = (
 # key never incremented is left out of dict(self.c), so on a quiet night the
 # receipt has no "added" key at all. Once the receipt is read, a missing one of
 # these is a real 0. personal_listed is set only when a Personal folder is
-# configured and the capture_* trio is not written yet, so those stay
-# "not in receipt" when absent.
+# configured, and so is the capture_* trio (the share only when something was
+# taken in its window), so those stay "not in receipt" when absent.
 COUNTER_FIELDS = ("listed", "added", "held", "replaced", "duplicates")
 NOT_CHECKED = "not checked"
 NOT_IN_RECEIPT = "not in receipt"

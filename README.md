@@ -11,7 +11,7 @@ library, without destroying anything on the way.
 verified library on their own within a week of being taken, and after that every old
 album and tape. Target and dates are in [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md);
 where it stands and the next step are in [`NOW.md`](NOW.md). The filing works. The
-missing piece is the route from the phone's camera to the library:
+missing piece is a one-time set-up on the phone, so its camera feeds the library:
 [`docs/CAPTURE.md`](docs/CAPTURE.md).
 
 **What it does for Krish.** It is an engine in his AI second brain: every family
@@ -58,7 +58,7 @@ where the work is paused, what to do next, and which decisions are already settl
 | [`docs/SEGMENTATION.md`](docs/SEGMENTATION.md) | the requirement (2026-09-07) for what the library is allowed to contain, and the decisions it needed before the clone; settled, see its status note |
 | [`stages/13_app/STAGE.md`](stages/13_app/STAGE.md) and [`web/README.md`](web/README.md) | the family app at archives.krishraja.com (stage 13): what it does, what it can reach, how to run and test it |
 | [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md) | the North Star Krish set: new captures in the library within a week, then every old album and tape digitised (only Krish changes it) |
-| [`docs/CAPTURE.md`](docs/CAPTURE.md) | how a new capture is meant to reach the library's Personal folder; every route is proposed, waiting on Krish's pick |
+| [`docs/CAPTURE.md`](docs/CAPTURE.md) | how a new capture is meant to reach the library's Personal folder; route A, a sync app on the phone, is chosen; the set-up steps are here |
 | [`docs/LEARNINGS.md`](docs/LEARNINGS.md) | the learnings register: every safety rule with the incident that paid for it |
 | [`docs/HARNESS_CONTEXT.md`](docs/HARNESS_CONTEXT.md) | the operating context generated from ai-harness (a route inventory, never hand-edited) |
 | [`NOW.md`](NOW.md) | the steward's router: what this is, where it stands at a named commit, what changed and why, where the detail lives |

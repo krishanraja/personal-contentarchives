@@ -261,6 +261,7 @@ def main():
 
     print()
     print("8e. the owner's Personal folder: in when someone he chose is clearly in it")
+    capture()
     personal(out)
     personal_family(out)
     orientation(out)
@@ -1290,7 +1291,7 @@ class PersonalDrive:
     def list_tree(self, root, prefix):
         src = self.communal if root == "root" else self.personal
         return [{"id": i, "rel": "{}/2019/{}".format(prefix, self.names.get(i, "secret-{}.jpg".format(i))),
-                 "mime": "image/jpeg", "md5": "m" + i, "time": self.times.get(i),
+                 "mime": "image/jpeg", "md5": "m" + i, "time": self.times.get(i), "created": "2026-01-01T00:00:00.000Z",
                  "lat": None, "lon": None, "w": 1024, "h": 768} for i in src]
 
     def image(self, fid, px):
@@ -1299,6 +1300,34 @@ class PersonalDrive:
 
     def find(self, name):
         return None
+
+
+def capture():
+    """The share of new captures on Drive within 7 days (docs/CAPTURE.md)."""
+    now = CE.dt.datetime(2027, 1, 20, 1, 17, tzinfo=CE.dt.timezone.utc)
+    phone = "Media/Personal/Phone/"
+
+    def shot(taken, landed, name="x.jpg"):
+        return {"rel": phone + name, "time": taken, "created": landed}
+
+    check("nothing taken in the window: no share, never 100%", CE.capture_counts([], now),
+          {"capture_window_total": 0, "capture_within_7d": 0})
+    check("late, too new, too old and undated files are told apart", CE.capture_counts([
+        shot("2027:01:10 12:00:00", "2027-01-10T14:00:00.000Z"),                    # hours later
+        shot("2027:01:10 12:00:00", "2027-01-17T12:00:00.000Z"),                    # exactly 7 days
+        shot("2027:01:10 12:00:00", "2027-01-18T12:00:00.000Z"),                    # late
+        shot(None, "2027-01-09T09:00:00.000Z", "20270108_101010.mp4"),              # a video, by its name
+        shot("2027:01:19 12:00:00", "2027-01-19T13:00:00.000Z"),                    # too new to judge
+        shot("2026:12:01 12:00:00", "2026-12-01T13:00:00.000Z"),                    # before the window
+        shot("2027:01:10 12:00:00", None),                                          # no arrival time
+        shot(None, "2027-01-10T14:00:00.000Z"),                                     # no moment of its own
+    ], now), {"capture_window_total": 4, "capture_within_7d": 3, "capture_share_pct": 75.0})
+    check("the window holds its first moment and not its last", CE.capture_counts(
+        [shot("2027:01:06 01:17:00", "2027-01-06T02:00:00Z"), shot("2027:01:13 01:17:00", "2027-01-13T02:00:00Z")],
+        now)["capture_window_total"], 1)
+    video = {"rel": phone + "20270108_101010.mp4", "time": None}
+    check("a phone video is dated by its name in Personal, and only there",
+          (CE.when_stored(dict(video, personal=True))[1], CE.when_stored(video)[1]), (2027, None))
 
 
 def personal(out):
@@ -1360,6 +1389,8 @@ def personal(out):
     g = go()
     check("before the folder is set up, nothing Personal is looked at",
           (sorted(set(drive.seen) - {"c1"}), q(db, "select count(*) from personal_seen")[0][0]), ([], 0))
+    receipt = "select counts ? 'capture_window_total' from snapshots order by at desc limit 1"
+    check("and its receipt claims no capture count", q(db, receipt), [(False,)])
     db.execute("insert into sync_state (key, value) values ('personal_folder', 'proot')")
     db.commit()
     clusters = q(db, "select count(*) from clusters")[0][0]
@@ -1368,6 +1399,7 @@ def personal(out):
           shown(), ["pa", "pc"])
     check("and with the switch on, out: a stranger beside her, or someone not ticked",
           ("pd" in shown(), "pe" in shown()), (False, False))
+    check("once it is, the receipt carries the capture count", q(db, receipt), [(True,)])
     check("only what qualifies is described (the spend)", sorted(g.seen), ["pa", "pc", "pg"])
     check("a Personal photo with adult nudity is held like any other",
           q(db, "select reason is not null from held where drive_id = 'pg'"), [(True,)])

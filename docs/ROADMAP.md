@@ -174,8 +174,8 @@ path to remove.
 **A3. Arm the fortnightly ingest.** `guards/arm.ps1`. CronCreate is
 session-scoped and expires after 7 days; a scheduled task is not.
 A fortnightly ingest on the PC cannot meet the North Star's seven days on its
-own; the routes that reach the library without the PC, all proposed and waiting
-on Krish's pick, are in `docs/CAPTURE.md`.
+own; the route that reaches the library without the PC (route A, chosen
+2026-12-21, the phone still to be set up) is in `docs/CAPTURE.md`.
 
 **A4. `refresh.py` was calling a script that moved.** Fixed 2026-09-18; it now
 resolves repo-relative paths and refuses a missing step loudly. Re-run

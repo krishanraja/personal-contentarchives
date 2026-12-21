@@ -21,7 +21,7 @@ nudity in this".
 - the owner's Personal folder, read by the same service account (Viewer), by
   the nightly writer only; its id lives in the database (`sync_state`), never here.
   How a new capture is meant to reach it from a phone, and what Krish picks:
-  `docs/CAPTURE.md` (every route proposed, none set up)
+  `docs/CAPTURE.md` (route A chosen, the phone not set up yet)
 - Resend, through the app's own sending key: the sign-in links and codes, and nothing else
 - Gemini through the app's own capped key: describing and judging (the writer),
   one embedding per words search (the app)
