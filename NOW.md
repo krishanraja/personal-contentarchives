@@ -32,7 +32,7 @@ Objection it answers: "AI agents will quietly wreck our data." Here is the recor
 
 ## Where it is right now (as of 2026-12-21)
 
-<!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. No route carries a photo from the phone to the library yet, so there is nothing to measure. Recovery: pick a route from `docs/CAPTURE.md`, then build the receipt counts it describes. Work that does not move the number waits.
+<!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. Route A is chosen and the nightly count is built, but the phone is not set up, so there is nothing to measure. Recovery: set the phone up from `docs/CAPTURE.md`, about ten minutes, once. Work that does not move the number waits.
 
 Lifecycle: building.
 
@@ -49,6 +49,7 @@ Lifecycle: building.
 
 ## What changed recently
 
+- Capture route A chosen by Krish. The nightly receipt now counts how many new photos and videos reached Drive within 7 days of being taken, a phone video with no year in its folder is dated from its name, and the phone's landing folder exists. The phone itself is not set up. (2026-12-21)
 - Documentation checked against the code and the workflow runs: the repository's new name is used, the missed November deadline is shown as missed, and the next step is the capture route, the one thing that moves the number. (2026-12-21)
 - the North Star now names what it serves above it (the Serves line Krish approved on 2026-11-29), so the auditor's vision check can trace its number to the Ikigai or the priority ladder. (2026-11-29)
 - Documentation brought up to date with the code: README now says what the repository does for Krish and its place in his second brain, and indexes the North Star, capture routes, learnings register and harness context; em dashes taken out of the living docs (README, ARCHITECTURE, PRODUCT, ORGANISING, MACHINE-HYGIENE, the machine-hygiene README); 68 decorative banner comment lines across 22 code files reduced to plain comments, with no change to behaviour. Every documented python command and flag resolves; the remaining unresolved paths are runtime files on the library machine, scripts kept outside the repository, other repositories' paths and dated history. (2026-11-29)
@@ -56,7 +57,7 @@ Lifecycle: building.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-21): Krish picks a capture route in `docs/CAPTURE.md` (route A, a folder sync app on the phone, is the only one there that lands within hours and needs nothing remembered) and says which phone. A session then builds the three receipt counts. Done when one new photo reaches Personal on its own and a nightly receipt counts it.
+- Next (2026-12-21): Krish sets up FolderSync on the phone from the steps in `docs/CAPTURE.md` (route A, his pick today). Done when one new photo reaches Personal on its own and a nightly receipt counts it.
 - Waiting on someone beside the tablet (from 2026-12-17, checked 2026-12-21, no result recorded): confirm on the installed display that returning to everyone, and leaving a selection over London midnight, both restore even rotation.
 - Waiting on Krish (from the 2026-12-14 note, now in `docs/history/`; no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): reload Home and check the three pinned faces; migration `0022` is applied live.

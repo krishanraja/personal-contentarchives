@@ -248,7 +248,7 @@ def remux(src: str, dst: str, codec: str) -> None:
 
 class Drive:
     """Google Drive as the read-only service account. Sees Communal only."""
-    FIELDS = ("nextPageToken, files(id, name, mimeType, md5Checksum, "
+    FIELDS = ("nextPageToken, files(id, name, mimeType, md5Checksum, createdTime, "
               "imageMediaMetadata(time, location, width, height, rotation), "
               "videoMediaMetadata(width, height))")
 
@@ -282,6 +282,7 @@ class Drive:
                         loc = im.get("location") or {}
                         out.append({"id": f["id"], "rel": p, "mime": f["mimeType"],
                                     "md5": f.get("md5Checksum"), "time": im.get("time"),
+                                    "created": f.get("createdTime"),
                                     "lat": loc.get("latitude"), "lon": loc.get("longitude"),
                                     "w": im.get("width") or vm.get("width"),
                                     "h": im.get("height") or vm.get("height"),
@@ -641,6 +642,48 @@ def personal_time(f: dict):
     return None
 
 
+def when_stored(f: dict):
+    """(taken_at, year) as the index keeps them. The phone's folder has no year
+    in its path and Drive reads no clock from a video, so a Personal file with
+    neither takes its moment from its name, or it would have no date at all."""
+    taken, year = when(f)
+    if year is None and f.get("personal"):
+        taken = personal_time(f)
+        year = taken.year if taken else None
+    return taken, year
+
+
+def capture_counts(pfiles, now) -> dict:
+    """How many new captures reached the library in time (docs/CAPTURE.md).
+
+    Of the Personal files taken between 14 and 7 days before this run, how many
+    were on Drive within 7 days of being taken. A file taken in the last 7 days
+    is not counted yet: it still has time to arrive. With nothing in the window
+    there is no share, never 100% and never 0%: a phone that sends nothing is
+    not a phone that sends everything. The camera's clock carries no time zone
+    and is read as UTC, so a photograph can be out by the zone's few hours. A
+    file with no moment of its own, or no arrival time, cannot be placed and is
+    left out of all three."""
+    week = dt.timedelta(days=7)
+    total = within = 0
+    for f in pfiles:
+        taken = personal_time(f)
+        if taken is None or not now - 2 * week <= taken < now - week:
+            continue
+        try:
+            landed = dt.datetime.fromisoformat((f.get("created") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if landed.tzinfo is None:
+            continue
+        total += 1
+        within += landed - taken <= week
+    out = {"capture_window_total": total, "capture_within_7d": within}
+    if total:
+        out["capture_share_pct"] = round(100 * within / total, 1)
+    return out
+
+
 # -- the right way up (migration 0021) -------------------------------------
 TURN_WORDS = {"UPRIGHT": 0, "RIGHT": 90, "FLIP": 180, "LEFT": 270}
 
@@ -784,6 +827,7 @@ class Worker:
         if pfiles is not None:
             self.c["personal_listed"] = len(pfiles)
             say("personal listed", files=len(pfiles))
+            self.c.update(capture_counts(pfiles, dt.datetime.now(dt.timezone.utc)))
         self.reconcile(files, pfiles)
         self.import_library()
         self.bind(files + (pfiles or []))
@@ -1236,7 +1280,7 @@ class Worker:
             self.db.commit()
             self.c["held"] += 1
             return
-        taken, year = when(f)
+        taken, year = when_stored(f)
         place, region, country = (str(v.get("place") or "").strip()[:80] or None), None, None
         if self.geo and f.get("lat") is not None and f.get("lon") is not None:
             g = self.geo.lookup(float(f["lat"]), float(f["lon"]))
