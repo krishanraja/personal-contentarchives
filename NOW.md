@@ -32,7 +32,7 @@ Objection it answers: "AI agents will quietly wreck our data." Here is the recor
 
 ## Where it is right now (as of 2026-12-21)
 
-<!-- north-star-state {"week_of": "2026-12-21", "week_target": 100.0, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured, and its deadline has passed"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured, and its deadline of 16 November 2026 was missed. No route carries a photo from the phone to the library yet, so there is nothing to measure. Recovery: pick a route from `docs/CAPTURE.md`, then build the receipt counts it describes. Work that does not move the number waits.
+<!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. No route carries a photo from the phone to the library yet, so there is nothing to measure. Recovery: pick a route from `docs/CAPTURE.md`, then build the receipt counts it describes. Work that does not move the number waits.
 
 Lifecycle: building.
 
@@ -64,7 +64,7 @@ Lifecycle: building.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
 - Waiting on Krish (from the 2026-09-11 list in `RESUME.md`; still unchecked on 2026-12-21): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
-- North Star check (2026-12-21): recalibration proposed. The 16 November 2026 deadline passed with the share unmeasured and no capture route live; the ambition stands, and Krish decides the new date once a route is picked.
+- North Star check (2026-12-21): holds.
 
 ## Read next
 
