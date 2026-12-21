@@ -10,6 +10,17 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-21
+
+- rolled from NOW.md "Where it is right now" (audit rule `where_too_many`), five display bullets replaced there by one with a pointer to `web/DISPLAY.md`:
+  - The private display ranks current approved memories by an optional first-name choice. The rotating list is scoped to the designated reader. The older display now computes its revision stamp once per statement. Checked approval isolation and rotation with invented media. (2026-12-17)
+  - The shared display can use explicitly listed owner mailboxes. Gallery access stays separate. Display-only codes can open the configured album's counts and snapshot controls for ten minutes. A verified viewer without editing rights gets a clear explanation. (2026-12-17)
+  - The display editor accepts fresh owner verification and copies approved portrait IDs after bulk selection. Named videos require their own count, approval and withdrawal. Existing approvals remain photo-only. (2026-12-17)
+  - The owner can review and confirm a one-time selection of visible named stills for the designated empty display. Local tests cover approval, rotation, withdrawal, privacy and access checks. No live changes. (2026-12-16)
+  - The Stage 13 slideshow reader can require a named person in each approved, visible photo. Groups qualify. Both the list and the image check current tags. A second check after fetching bytes catches the last name being removed. No names are returned by the filter. Existing readers can omit the header. No schema changes. (2026-12-15)
+- moved unchanged from `now-notes/` to [`2026-12-14-private-display.md`](2026-12-14-private-display.md): the fold refused its North Star check line, which failed the fold on every push to main. NOW.md already carries what it asks for.
+- replaced in NOW.md: the 2026-12-17 `Next` (check the installed tablet) is now a waiting line; the capture route is `Next`.
+
 ## 2026-11-29
 
 - re-stamped NOW.md (`as_of`); no non-steward commit since `b15bd18`. No document moved.

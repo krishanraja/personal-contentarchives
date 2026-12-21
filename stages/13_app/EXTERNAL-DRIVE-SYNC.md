@@ -24,7 +24,7 @@ Then reopen PowerShell.
 ## The prompt
 
 ```text
-Run the external drive sync for the family archive (repo krishanraja/contentarchives). Read AGENTS.md, NOW.md and stages\13_app\EXTERNAL-DRIVE-SYNC.md first. The cloud is the record and H: (Google Drive) holds the photographs; the external drive is only a backup, and this run only refreshes it.
+Run the external drive sync for the family archive (repo krishanraja/personal-contentarchives, formerly contentarchives). Read AGENTS.md, NOW.md and stages\13_app\EXTERNAL-DRIVE-SYNC.md first. The cloud is the record and H: (Google Drive) holds the photographs; the external drive is only a backup, and this run only refreshes it.
 
 RULES
 - Never pass -Seed and never run seed_index.py --apply.
