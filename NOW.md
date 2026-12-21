@@ -64,7 +64,7 @@ Lifecycle: building.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
 - Waiting on Krish (from the 2026-09-11 list in `RESUME.md`; still unchecked on 2026-12-21): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
-- North Star check (2026-12-21): holds. The target stands and the deadline is now 15 February 2027, set under Krish's ruling of 21 December.
+- North Star check (2026-12-21): holds.
 
 ## Read next
 
