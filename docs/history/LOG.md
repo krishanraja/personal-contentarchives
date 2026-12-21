@@ -18,6 +18,7 @@ This log records what the steward did to the documentation and when.
   - The display editor accepts fresh owner verification and copies approved portrait IDs after bulk selection. Named videos require their own count, approval and withdrawal. Existing approvals remain photo-only. (2026-12-17)
   - The owner can review and confirm a one-time selection of visible named stills for the designated empty display. Local tests cover approval, rotation, withdrawal, privacy and access checks. No live changes. (2026-12-16)
   - The Stage 13 slideshow reader can require a named person in each approved, visible photo. Groups qualify. Both the list and the image check current tags. A second check after fetching bytes catches the last name being removed. No names are returned by the filter. Existing readers can omit the header. No schema changes. (2026-12-15)
+- moved unchanged from `now-notes/` to [`2026-12-14-private-display.md`](2026-12-14-private-display.md): the fold refused its North Star check line, which failed the fold on every push to main. NOW.md already carries what it asks for.
 - replaced in NOW.md: the 2026-12-17 `Next` (check the installed tablet) is now a waiting line; the capture route is `Next`.
 
 ## 2026-11-29

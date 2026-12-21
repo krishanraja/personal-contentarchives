@@ -58,7 +58,7 @@ Lifecycle: building.
 
 - Next (2026-12-21): Krish picks a capture route in `docs/CAPTURE.md` (route A, a folder sync app on the phone, is the only one there that lands within hours and needs nothing remembered) and says which phone. A session then builds the three receipt counts. Done when one new photo reaches Personal on its own and a nightly receipt counts it.
 - Waiting on someone beside the tablet (from 2026-12-17, checked 2026-12-21, no result recorded): confirm on the installed display that returning to everyone, and leaving a selection over London midnight, both restore even rotation.
-- Waiting on Krish (from the unfolded 2026-12-14 note, no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
+- Waiting on Krish (from the 2026-12-14 note, now in `docs/history/`; no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): reload Home and check the three pinned faces; migration `0022` is applied live.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): sign in once from a fresh address to confirm the link email arrives.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
