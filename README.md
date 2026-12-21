@@ -1,8 +1,18 @@
 # contentarchives
 
+Repository: `krishanraja/personal-contentarchives` (the name before the rename was `contentarchives`, which
+the Python package and the product keep).
+
 Tools for consolidating scattered personal media (phones, old laptops, external
 drives, cloud exports, digitised tapes) into one deduplicated, date-organised
 library, without destroying anything on the way.
+
+**The outcome it is judged on:** the share of new photos and videos that reach the
+verified library on their own within a week of being taken, and after that every old
+album and tape. Target and dates are in [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md);
+where it stands and the next step are in [`NOW.md`](NOW.md). The filing works. The
+missing piece is the route from the phone's camera to the library:
+[`docs/CAPTURE.md`](docs/CAPTURE.md).
 
 **What it does for Krish.** It is an engine in his AI second brain: every family
 photo and video in one deduplicated library, verified in two places, searchable by
@@ -20,8 +30,9 @@ permanently lost files. **Read that document before changing the safety rules.**
 
 ## This repo is also the project's canon
 
-It is not only a toolkit. It is the shared brain for an in-flight consolidation that
-several sessions, on more than one machine, read and write.
+It is not only a toolkit. It is the shared brain of a consolidation, now finished,
+and of the captures still to come. Several sessions, on more than one machine, read
+and write it.
 
 **Resuming the consolidation? → [`RESUME.md`](RESUME.md).** It is the front door:
 where the work is paused, what to do next, and which decisions are already settled.
@@ -126,8 +137,8 @@ negative costs a memory. Those are not symmetric.
 ## Quick start
 
 ```bash
-git clone git@github.com:krishanraja/contentarchives.git
-cd contentarchives
+git clone git@github.com:krishanraja/personal-contentarchives.git
+cd personal-contentarchives
 python tests/test_safety_and_dedupe.py     # 9 tests, no dependencies
 ```
 
