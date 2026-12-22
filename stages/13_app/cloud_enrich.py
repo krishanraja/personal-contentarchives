@@ -32,7 +32,8 @@ EACH RUN
      (merge_clusters.py's rule). Then the naming queue, suggestions and people
      are rebuilt from scratch - they are derived, and a rebuild is the cheapest
      way to keep them true.
-  6. a receipt in `snapshots`: counts and dollars spent.
+  6. a receipt in `snapshots`: counts and dollars spent. Then the run ends red
+     when a pass kept failing or the phone has gone quiet (alarms()).
 
 THE LIBRARY, ONCE (Krish, 2026-10-05: "never reliant on a local machine or
 external drive again")
@@ -684,6 +685,50 @@ def capture_counts(pfiles, now) -> dict:
     return out
 
 
+PHONE_PREFIX = PERSONAL_PREFIX + "/Phone/"   # where the phone's camera folder lands (docs/CAPTURE.md)
+QUIET_DAYS = 7
+
+
+def phone_counts(pfiles, now) -> dict:
+    """How long the phone has been quiet, once it has ever sent anything.
+
+    From 6 to 21 December 2026 not one new Personal file arrived and every night
+    was green. Before the phone is set up there is nothing to be quiet, so
+    there is no count at all."""
+    landed = []
+    for f in pfiles:
+        if not f["rel"].startswith(PHONE_PREFIX):
+            continue
+        try:
+            at = dt.datetime.fromisoformat((f.get("created") or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if at.tzinfo is not None:
+            landed.append(at)
+    if not landed:
+        return {}
+    return {"phone_files": len(landed), "phone_quiet_days": max(0, (now - max(landed)).days)}
+
+
+PASSES = {"files": "new files", "orient": "photos asked which way is up", "reread": "turned photos read again",
+          "personal": "Personal files looked at", "frame": "video frames", "video": "videos watched"}
+# A pass that fails on more than this of what it tried is broken, not unlucky.
+FAIL_SHARE, FAIL_FEW = 0.05, 5
+
+
+def alarms(receipt: dict) -> list:
+    """What a night has to say out loud: the run exits with 1, so GitHub mails it.
+    Fixed sentences and numbers only, because this log is public."""
+    out = []
+    for name, what in PASSES.items():
+        tried, failed = receipt.get("tried_" + name, 0), receipt.get("failed_" + name, 0)
+        if failed > max(FAIL_FEW, FAIL_SHARE * tried) or (name == "files" and tried and failed == tried):
+            out.append("{} of {} {} failed; each is tried again next run".format(failed, tried, what))
+    if receipt.get("phone_alarm"):
+        out.append("the phone has sent nothing for {} days (docs/CAPTURE.md)".format(receipt["phone_quiet_days"]))
+    return out
+
+
 # -- the right way up (migration 0021) -------------------------------------
 TURN_WORDS = {"UPRIGHT": 0, "RIGHT": 90, "FLIP": 180, "LEFT": 270}
 
@@ -742,6 +787,22 @@ class Worker:
         self.c = collections.Counter()
         self.spent = 0.0
         self.errors = collections.Counter()
+        self.tried = collections.Counter()           # per pass, so a failing pass can fail the run
+        self.failed = collections.Counter()
+
+    def fault(self, name: str, what: str) -> None:
+        self.errors[what] += 1
+        self.failed[name] += 1
+
+    def phone_alarm(self, now) -> None:
+        """Once a week while the phone stays quiet, not every night."""
+        if self.c["phone_quiet_days"] < QUIET_DAYS:
+            return
+        last = self.state("phone_alarm")
+        if last and (now - dt.datetime.fromisoformat(last)).days < QUIET_DAYS:
+            return
+        self.set_state("phone_alarm", now.isoformat())
+        self.c["phone_alarm"] = 1
 
     # -- clusters, in memory for the run --------------------------------
     def load_clusters(self):
@@ -827,7 +888,10 @@ class Worker:
         if pfiles is not None:
             self.c["personal_listed"] = len(pfiles)
             say("personal listed", files=len(pfiles))
-            self.c.update(capture_counts(pfiles, dt.datetime.now(dt.timezone.utc)))
+            now = dt.datetime.now(dt.timezone.utc)
+            self.c.update(capture_counts(pfiles, now))
+            self.c.update(phone_counts(pfiles, now))
+            self.phone_alarm(now)
         self.reconcile(files, pfiles)
         self.import_library()
         self.bind(files + (pfiles or []))
@@ -849,6 +913,9 @@ class Worker:
         self.videos()
         self.rebuild()
         self.find_copies()
+        for name in PASSES:
+            if self.tried[name]:
+                self.c["tried_" + name], self.c["failed_" + name] = self.tried[name], self.failed[name]
         receipt = dict(self.c, spent_usd=round(self.spent, 4), seconds=int(time.time() - t0),
                        errors=sum(self.errors.values()))
         self.db.execute("insert into snapshots (kind, counts) values ('drive-sync', %s::jsonb)",
@@ -1227,7 +1294,8 @@ class Worker:
                     self.store(f, *fut.result())
                 except Exception as e:                           # noqa: BLE001
                     self.db.rollback()
-                    self.errors[err_name(e)] += 1
+                    self.fault("files", err_name(e))
+                self.tried["files"] += 1
                 done += 1
                 if done % 50 == 0:
                     self.save_clusters()           # a killed run loses at most 50 files' centroids
@@ -1375,6 +1443,7 @@ class Worker:
 
         def look(row):
             h, fid = row
+            self.tried["orient"] += 1
             try:
                 jpeg = self.drive.image(fid, VIEW_PX)
                 if not jpeg:
@@ -1382,7 +1451,7 @@ class Worker:
                 deg, usd = self.gemini.orient(jpeg)
                 return h, jpeg, deg, usd
             except Exception as e:                                   # noqa: BLE001
-                self.errors["orient_" + err_name(e)] += 1
+                self.fault("orient", "orient_" + err_name(e))
                 return h, None, None, 0.0
 
         def each(res):
@@ -1433,10 +1502,11 @@ class Worker:
             return
 
         def look(row):
+            self.tried["reread"] += 1
             try:
                 return row, self.drive.image(row[1], VIEW_PX)
             except Exception as e:                                   # noqa: BLE001
-                self.errors["reread_" + err_name(e)] += 1
+                self.fault("reread", "reread_" + err_name(e))
                 return row, None
 
         def each(res):
@@ -1522,6 +1592,7 @@ class Worker:
         lock = threading.Lock()
 
         def look(f):
+            self.tried["personal"] += 1
             try:
                 jpeg = self.drive.image(f["id"], VIEW_PX)
                 if not jpeg:
@@ -1531,7 +1602,7 @@ class Worker:
                 return f, [self.nearest(x["emb"]) or "" for x in found
                            if x["det"] >= START and x["share"] >= PERSONAL_SHARE]
             except Exception as e:                           # noqa: BLE001
-                self.errors["personal_" + err_name(e)] += 1
+                self.fault("personal", "personal_" + err_name(e))
                 return f, None
 
         rows, done = [], 0
@@ -1697,11 +1768,12 @@ class Worker:
         lock = threading.Lock()
 
         def look(row):
+            self.tried["frame"] += 1
             try:
                 return judge_frame(row)
             except Exception as e:                               # noqa: BLE001
                 # recorded as an error and tried again next run - never lost
-                self.errors["frame_" + err_name(e)] += 1
+                self.fault("frame", "frame_" + err_name(e))
                 return row[0], "error", {}, None, 0.0
 
         def judge_frame(row):
@@ -1841,10 +1913,11 @@ class Worker:
                         os.unlink(x)
 
         def look(row):
+            self.tried["video"] += 1
             try:
                 return row, judge(row)
             except Exception as e:                               # noqa: BLE001
-                self.errors["video_" + err_name(e)] += 1         # recorded, tried again next run
+                self.fault("video", "video_" + err_name(e))      # recorded, tried again next run
                 return row, ("error", err_name(e), None, None, None, 0.0)
 
         done = 0
@@ -2091,8 +2164,10 @@ def main() -> int:
                os.environ.get("DRIVE_REL_PREFIX", "Media/Communal"),
                budget=a.budget, cap_usd=a.cap_usd, workers=a.workers, max_minutes=a.max_minutes,
                frames=a.frames, videos=a.videos, personal=a.personal, orient=a.orient)
-    w.run()
-    return 0
+    wrong = alarms(w.run())                        # after the receipt, so nothing done tonight is lost
+    for line in wrong:
+        print("::error::" + line)
+    return 1 if wrong else 0
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ every verdict is known in advance:
      groups are pinned; "needs identifying" asks first; a turned thumbnail's
      box and a video face are never drawn; a file that leaves Drive keeps what
      the library knew and re-binds when it returns; one import per file
+  8h. a night that went wrong ends red: a pass that keeps failing, and a
+     phone that has stopped sending, once a week
   9. NOTHING but numbers reaches stdout: no path, no name, no description
 
 A database test that cannot reach its database FAILS - a green run with
@@ -265,6 +267,10 @@ def main():
     personal(out)
     personal_family(out)
     orientation(out)
+
+    print()
+    print("8h. a night that went wrong ends red")
+    alarms(out)
 
     print()
     print("8f. a search narrows from wherever it starts, and by photo or video")
@@ -1300,6 +1306,74 @@ class PersonalDrive:
 
     def find(self, name):
         return None
+
+
+def alarms(out):
+    """A run that described nothing, or a phone that went quiet, was green."""
+    now = CE.dt.datetime(2027, 1, 20, 1, 17, tzinfo=CE.dt.timezone.utc)
+
+    def at(rel, landed):
+        return {"rel": rel, "created": landed}
+
+    old = at("Media/Personal/2026/x.jpg", "2026-12-06T10:00:00Z")
+    check("before the phone has sent anything there is nothing to be quiet", CE.phone_counts([old], now), {})
+    check("its newest arrival is what counts, not when it was taken",
+          CE.phone_counts([old, at("Media/Personal/Phone/a.jpg", "2027-01-02T10:00:00Z"),
+                           at("Media/Personal/Phone/b.jpg", "2027-01-12T10:00:00Z"),
+                           at("Media/Personal/Phone/c.jpg", None)], now),
+          {"phone_files": 2, "phone_quiet_days": 7})
+
+    def files(tried, failed):
+        return len(CE.alarms({"tried_files": tried, "failed_files": failed}))
+
+    check("one new file and it failed: red. One in twenty: not", (files(1, 1), files(20, 1)), (1, 0))
+    check("more than a few and more than 1 in 20: red", (files(100, 6), files(200, 6), files(200, 11)), (1, 0, 1))
+    check("an ordinary night says nothing", CE.alarms({"listed": 9, "errors": 0}), [])
+
+    class Refused(FakeGemini):
+        def classify(self, jpeg):
+            raise RuntimeError("HTTP 401: secret-path.jpg")
+
+    db = fresh_db(NAME + "_alarm")
+    r = run(db, ["f1", "f2"], out, budget=100, gemini=Refused())
+    check("a key that is refused leaves every file waiting, and the receipt says so",
+          (r["waiting_before"], r["tried_files"], r["failed_files"], len(CE.alarms(r))), (2, 2, 2, 1))
+    check("the alarm carries no path", "secret" in " ".join(CE.alarms(r)), False)
+
+    def quiet(days, when):
+        w = CE.Worker(db, None, None, None, None, "root", "Media/Communal")
+        w.c["phone_quiet_days"] = days
+        w.phone_alarm(when)
+        return w.c["phone_alarm"]
+
+    day = CE.dt.timedelta(days=1)
+    check("six quiet days are not a stall; the seventh is; then once a week",
+          [quiet(6, now), quiet(7, now), quiet(8, now + day), quiet(13, now + 6 * day), quiet(14, now + 7 * day)],
+          [0, 1, 0, 0, 1])
+    db.rollback()
+
+    # the exit code is what GitHub mails about, so it is driven through main()
+    import psycopg
+    env = {k: "x" for k in ("DATABASE_URL", "GOOGLE_SERVICE_ACCOUNT_JSON", "GOOGLE_API_KEY_ARCHIVES",
+                            "DRIVE_COMMUNAL_FOLDER_ID")}
+    real = (dict(os.environ), sys.argv, psycopg.connect, CE.Drive, CE.Gemini, CE.load_geocoder)
+    codes = []
+    try:
+        os.environ.update(env)
+        sys.argv = ["cloud_enrich.py", "--no-faces", "--workers", "1"]
+        psycopg.connect = lambda *a, **k: db
+        CE.Drive = lambda key: FakeDrive(["f1", "f2"])
+        CE.load_geocoder = lambda: None
+        for gemini in (Refused(), FakeGemini()):
+            CE.Gemini = lambda key, g=gemini: g
+            with contextlib.redirect_stdout(out):
+                codes.append(CE.main())
+    finally:
+        os.environ.clear()
+        os.environ.update(real[0])
+        sys.argv, psycopg.connect, CE.Drive, CE.Gemini, CE.load_geocoder = real[1:]
+    check("the run is red when nothing could be described, and green the night after", codes, [1, 0])
+    db.close()
 
 
 def capture():
