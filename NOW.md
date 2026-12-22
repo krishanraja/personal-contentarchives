@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/personal-contentarchives
 product: contentarchives
-as_of: 2026-12-21
-head: 5f24696
+as_of: 2026-12-22
+head: d3a3db6
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,12 +30,13 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-21)
+## Where it is right now (as of 2026-12-22)
 
 <!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. Route A is chosen and the nightly count is built, but the phone is not set up, so there is nothing to measure. Recovery: set the phone up from `docs/CAPTURE.md`, about ten minutes, once. Work that does not move the number waits.
 
 Lifecycle: building.
 
+- every pull request now runs the Python tests, the Windows-only tests, and the family app's type check, unit tests, build and phone flows. A night that describes nothing ends red, and so does a week with nothing new from the phone once it has started sending. (2026-12-22)
 - **The nightly cloud writer runs.** `archives-enrich.yml` finished green every night from 16 to 21 December, and `archives-independent-moderation.yml` from 16 to 20 December (GitHub Actions, read 2026-12-21). Green means the job completed; what each run indexed is in its receipt, not read here. (2026-12-21)
 - **The private photo display is built and on `main`** (pull requests 41 and 43 to 47, migrations `0023` to `0026`): the owner approves each photo or named batch, can withdraw it, and may favour one person in the rotation. How it works: `web/DISPLAY.md`. Not proven on the installed tablet. (2026-12-21)
 - **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
@@ -49,6 +50,7 @@ Lifecycle: building.
 
 ## What changed recently
 
+- 2026-12-22 from 6 to 21 December nothing new reached Personal and every night was green, and an expired model key would have looked the same. The app moved off a Next.js release with a critical advisory, and the nightly writer off a Pillow release with several.
 - Capture route A chosen by Krish. The nightly receipt now counts how many new photos and videos reached Drive within 7 days of being taken, a phone video with no year in its folder is dated from its name, and the phone's landing folder exists. The phone itself is not set up. (2026-12-21)
 - Documentation checked against the code and the workflow runs: the repository's new name is used, the missed November deadline is shown as missed, and the next step is the capture route, the one thing that moves the number. (2026-12-21)
 - the North Star now names what it serves above it (the Serves line Krish approved on 2026-11-29), so the auditor's vision check can trace its number to the Ikigai or the priority ladder. (2026-11-29)
@@ -57,7 +59,7 @@ Lifecycle: building.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-21): Krish sets up FolderSync on the phone from the steps in `docs/CAPTURE.md` (route A, his pick today). Done when one new photo reaches Personal on its own and a nightly receipt counts it.
+- Next (2026-12-22): Krish sets up FolderSync on the phone from the steps in `docs/CAPTURE.md` (route A). Done when one new photo reaches Personal on its own and a nightly receipt counts it.
 - Waiting on someone beside the tablet (from 2026-12-17, checked 2026-12-21, no result recorded): confirm on the installed display that returning to everyone, and leaving a selection over London midnight, both restore even rotation.
 - Waiting on Krish (from the 2026-12-14 note, now in `docs/history/`; no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): reload Home and check the three pinned faces; migration `0022` is applied live.
@@ -65,7 +67,7 @@ Lifecycle: building.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
 - Waiting on Krish (from the 2026-09-11 list in `RESUME.md`; still unchecked on 2026-12-21): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
-- North Star check (2026-12-21): holds.
+- North Star check (2026-12-22): holds.
 
 ## Read next
 
