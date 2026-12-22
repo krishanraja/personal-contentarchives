@@ -116,7 +116,12 @@ reads all three and says "not in receipt" for any that is missing.
 One limit, said now so it is not found later: this counts only files that
 reached the folder at all. A phone with no route sends nothing, and nothing is
 not a late file. Read the share beside `capture_window_total`: a week with
-photographs on the phone and a total of 0 means the route has stopped. Until the
+photographs on the phone and a total of 0 means the route has stopped. So the
+writer also watches the landing folder itself: once the phone has sent anything,
+seven days with nothing new end that night's run red, which GitHub mails, and
+again each week it stays quiet (`phone_quiet_days` in the receipt, `phone_alarm`
+in `stages/13_app/cloud_enrich.py`). A week with no photographs taken looks the
+same; that is the one false alarm. Until the
 phone is set up the North Star stays unmeasured (U4) rather than reading as 100%.
 In the first two weeks the share also counts the September to December photographs
 sent late, so it means something from the third week.

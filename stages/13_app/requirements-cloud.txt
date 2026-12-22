@@ -7,7 +7,7 @@
 # removal - an unpinned upgrade would break every face silently.
 PyYAML==6.0.3
 numpy==2.5.3
-pillow==12.3.0
+pillow==13.0.0             # 2026-12-22: with the rest of this set, on 3.12
 pillow_heif==1.8.0
 requests==2.34.2
 google-auth==2.59.1        # the read-only service account (Drive)

@@ -304,6 +304,7 @@ widths, synthetic family only).
   never required, never overwritten, and every copy is checked against Drive's md5
 - `tests/test_game_ingest.py`
 - also `web/tests/*.test.ts` (vitest) and `web/e2e/*.spec.ts` (Playwright), which run under Node
+- `.github/workflows/tests.yml` runs all of these on every pull request, but `noscroll.spec.ts` and `shots.spec.ts` and two of the three phone widths
 
 ## Lessons
 | # | what this stage does about it | enforced by |

@@ -1,0 +1,129 @@
+# Every pull request, and main after a merge. A merge deploys the family app
+# and the nightly writer runs whatever is on main, so both are tested first.
+# Synthetic data only: no secret is read here, and this log is public.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    # The image, Python and packages the nightly writer runs on.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    services: &postgres
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: pw
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: stages/13_app/requirements-cloud.txt
+      - run: pip install -r stages/13_app/requirements-cloud.txt
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
+      # Every test but the ones the windows job runs, so a new test is picked
+      # up by being there. All of them run before the job fails.
+      - name: the tests
+        env:
+          TEST_PG_DSN: postgresql://postgres:pw@127.0.0.1:54329/postgres
+        run: |
+          failed=""
+          for t in tests/test_*.py; do
+            case " $WINDOWS_TESTS " in *" $(basename "$t" .py) "*) continue;; esac
+            echo "::group::$t"
+            python "$t" || failed="$failed $t"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
+
+  library-machine:
+    # These pin drive letters, long paths and backslashes on the Windows
+    # library machine, so only Windows can run them.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyYAML==6.0.3 numpy==2.5.3
+      - name: the tests
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          failed=""
+          for t in $WINDOWS_TESTS; do
+            echo "::group::$t"
+            python "tests/$t.py" || failed="$failed $t"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
+
+  app:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    services: *postgres
+    defaults:
+      run:
+        working-directory: web
+    env:
+      DATABASE_URL: postgresql://postgres:pw@127.0.0.1:54329/arch
+      SESSION_SECRET: made-up-for-this-runner-0123456789-0123456789
+      SESSION_VERSION: "1"
+      IMAGE_SOURCE: fixture
+      MAIL_SINK: ${{ github.workspace }}/mail.jsonl
+      ACCESS_ADMIN_EMAIL: admin@family.test
+      CHROME_PATH: /usr/bin/google-chrome
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: ffmpeg, for the made-up video
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: a made-up family in a real database
+        env:
+          PGPASSWORD: pw
+        run: |
+          db="psql -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54329 -U postgres"
+          $db -c "create database arch"
+          $db -d arch -f supabase/test/shim.sql > /dev/null
+          for m in supabase/migrations/*.sql; do $db -d arch -f "$m" > /dev/null; done
+          npm run seed:fixtures
+      - name: every flow on a phone, against the built app
+        run: |
+          npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/gate > /dev/null && break; sleep 1; done
+          npx playwright test --project=390 e2e/flows.spec.ts e2e/spelling.spec.ts || { tail -50 "$RUNNER_TEMP/app.log"; exit 1; }
+
+env:
+  WINDOWS_TESTS: >-
+    test_blocklist_hook test_build_db test_dedup test_flat_chronology
+    test_mirror_to_h test_purge_content test_reconcile_rows test_segment_moves
