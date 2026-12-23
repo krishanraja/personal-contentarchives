@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/personal-contentarchives
 product: contentarchives
-as_of: 2026-12-22
-head: 5f24696
+as_of: 2026-12-23
+head: ff14e1f
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,16 +30,12 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-22)
+## Where it is right now (as of 2026-12-23)
 
 <!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. Route A is chosen and the nightly count is built, but the phone is not set up, so there is nothing to measure. Recovery: set the phone up from `docs/CAPTURE.md`, about ten minutes, once. Work that does not move the number waits.
 
 Lifecycle: building.
 
-- every pull request now runs the Python tests, the Windows-only tests, and the family app's type check, unit tests, build and phone flows. A night that describes nothing ends red, and so does a week with nothing new from the phone once it has started sending. (2026-12-22)
-- **The nightly cloud writer runs.** `archives-enrich.yml` finished green every night from 16 to 21 December, and `archives-independent-moderation.yml` from 16 to 20 December (GitHub Actions, read 2026-12-21). Green means the job completed; what each run indexed is in its receipt, not read here. (2026-12-21)
-- **The private photo display is built and on `main`** (pull requests 41 and 43 to 47, migrations `0023` to `0026`): the owner approves each photo or named batch, can withdraw it, and may favour one person in the rotation. How it works: `web/DISPLAY.md`. Not proven on the installed tablet. (2026-12-21)
-- **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
 - **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and it runs nightly. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
 - **The app and its database live in London** (Krish, 2026-10-12): Vercel `lhr1`, Supabase eu-west-2. Whether `archives-move.yml` ran and its counts matched, and whether the independent moderation has covered every item, are unverified from the code.
 - **The library answers in words and events**: 85,368 descriptions embedded, 1,388 events; `place` (52%) and `date_taken` (56%) are the two axes it still cannot see (`40cd00c`, `a9d4da7`, `d983a8f`).
@@ -50,6 +46,10 @@ Lifecycle: building.
 
 ## What changed recently
 
+- Every pull request now runs the Python tests, the Windows-only tests, and the family app's type check, unit tests, build and phone flows. A night that describes nothing ends red, and so does a week with nothing new from the phone once it has started sending. (2026-12-22)
+- **The nightly cloud writer ran.** `archives-enrich.yml` finished green every night from 16 to 21 December, and `archives-independent-moderation.yml` from 16 to 20 December (GitHub Actions, read 2026-12-21). Green means the job completed; what each run indexed is in its receipt, not read here. (2026-12-21)
+- **The private photo display is built and on `main`** (pull requests 41 and 43 to 47, migrations `0023` to `0026`): the owner approves each photo or named batch, can withdraw it, and may favour one person in the rotation. How it works: `web/DISPLAY.md`. Not proven on the installed tablet. (2026-12-21)
+- **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
 - 2026-12-22 from 6 to 21 December nothing new reached Personal and every night was green, and an expired model key would have looked the same. The app moved off a Next.js release with a critical advisory, and the nightly writer off a Pillow release with several.
 - Capture route A chosen by Krish. The nightly receipt now counts how many new photos and videos reached Drive within 7 days of being taken, a phone video with no year in its folder is dated from its name, and the phone's landing folder exists. The phone itself is not set up. (2026-12-21)
 - Documentation checked against the code and the workflow runs: the repository's new name is used, the missed November deadline is shown as missed, and the next step is the capture route, the one thing that moves the number. (2026-12-21)
