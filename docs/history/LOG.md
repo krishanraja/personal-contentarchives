@@ -10,6 +10,11 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-24
+
+- re-stamped NOW.md (`as_of`); no non-steward commit since `ff14e1f`. No document moved.
+- rolled the three oldest "What changed recently" bullets (audit rule `too_long`, 16513 of 16000 characters); nothing deleted. They sit under 2026-11-29 below.
+
 ## 2026-12-21
 
 - rolled from NOW.md "Where it is right now" (audit rule `where_too_many`), five display bullets replaced there by one with a pointer to `web/DISPLAY.md`:
@@ -23,6 +28,10 @@ This log records what the steward did to the documentation and when.
 
 ## 2026-11-29
 
+- rolled from NOW.md "What changed recently" (audit rule `too_long`):
+  - the North Star now names what it serves above it (the Serves line Krish approved on 2026-11-29), so the auditor's vision check can trace its number to the Ikigai or the priority ladder. (2026-11-29)
+  - Documentation brought up to date with the code: README now says what the repository does for Krish and its place in his second brain, and indexes the North Star, capture routes, learnings register and harness context; em dashes taken out of the living docs (README, ARCHITECTURE, PRODUCT, ORGANISING, MACHINE-HYGIENE, the machine-hygiene README); 68 decorative banner comment lines across 22 code files reduced to plain comments, with no change to behaviour. Every documented python command and flag resolves; the remaining unresolved paths are runtime files on the library machine, scripts kept outside the repository, other repositories' paths and dated history. (2026-11-29)
+  - tools/track.py now reads the nightly writer's newest drive-sync receipt into STATE.json as cloud_run (numbers only, "not checked" without the ARCHIVES_ pair, never zeros), pinned by tests/test_track_cloud_run.py; docs/CAPTURE.md sets out how a new capture is meant to reach the Personal folder, every route proposed. (2026-11-29)
 - re-stamped NOW.md (`as_of`); no non-steward commit since `b15bd18`. No document moved.
 - re-dated the "Waiting on Krish" lines to 2026-11-29 (audit rule `old_dated_claims`) after checking the digest: no product commit in range, so each is unchanged.
 - left: audit warning `north_star_check` (check dated 2026-10-27); only a session that re-reads the North Star can re-date it, and the steward never writes `holds`.
