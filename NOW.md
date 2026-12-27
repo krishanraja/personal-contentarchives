@@ -36,6 +36,7 @@ Objection it answers: "AI agents will quietly wreck our data." Here is the recor
 
 Lifecycle: building.
 
+- The per-album people rules, until now only in the live database, are migration 0027, and the display list works them out once instead of three times (0028). Their private rows stay out of the repository and must be restored after a rebuild. (2026-12-27)
 - A display picture now runs the full people rules once, after its bytes arrive and before any are sent, instead of twice. A refused photo may be opened inside the server but is never sent. Time per picture after release is not measured yet. (2026-12-27)
 - **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and it runs nightly. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
 - **The app and its database live in London** (Krish, 2026-10-12): Vercel `lhr1`, Supabase eu-west-2. Whether `archives-move.yml` ran and its counts matched, and whether the independent moderation has covered every item, are unverified from the code.
@@ -47,6 +48,7 @@ Lifecycle: building.
 
 ## What changed recently
 
+- 2026-12-27 The display list averaged 3.0 s. On the live data the new view gives the same 15,236 rows in 1.3 s, measured before release.
 - 2026-12-27 The people rules average 1.2 s on the live library, so checking twice made each display picture take about 3 s. The list, at about 3 s, still needs a database change.
 - Every pull request now runs the Python tests, the Windows-only tests, and the family app's type check, unit tests, build and phone flows. A night that describes nothing ends red, and so does a week with nothing new from the phone once it has started sending. (2026-12-22)
 - **The nightly cloud writer ran.** `archives-enrich.yml` finished green every night from 16 to 21 December, and `archives-independent-moderation.yml` from 16 to 20 December (GitHub Actions, read 2026-12-21). Green means the job completed; what each run indexed is in its receipt, not read here. (2026-12-21)
@@ -58,7 +60,7 @@ Lifecycle: building.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-27): Add the live migrations of 2026-12-21 (`display_album_confirmed_people_rules`, `display_people_single_pass_matching`) to `web/supabase/migrations/`; without them a rebuild from this repository would lose the per-album people rules.
+- Next (2026-12-27): Compare the live list time with the 3.0 s average it had before 2026-12-27.
 - Waiting on someone beside the tablet (from 2026-12-17, checked 2026-12-21, no result recorded): confirm on the installed display that returning to everyone, and leaving a selection over London midnight, both restore even rotation.
 - Waiting on Krish (from the 2026-12-14 note, now in `docs/history/`; no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): reload Home and check the three pinned faces; migration `0022` is applied live.
