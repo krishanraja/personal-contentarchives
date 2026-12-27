@@ -90,22 +90,8 @@ export async function focusedRows(album: string, key: string, videos: boolean) {
     with grant_row as materialized (
       select id from display_albums where id = ${album} and token_sha256 = ${key}
         and revoked_at is null and expires_at > now() and named_batch_at is not null
-    ), approved as materialized (
-      select d.id, d.photo_hash as hash, 'photo'::text as kind, d.caption, d.date_label,
-        d.turn, d.width, d.height, md5(json_build_array(d.drive_id,d.md5)::text) as version
-      from display_eligible d join grant_row a on a.id = d.album_id
-      union all
-      select d.id, i.video_hash, 'video', null, null, 0, d.width, d.height,
-        md5(json_build_array(d.drive_id,d.md5,d.mime)::text)
-      from display_video_eligible d join display_video_items i on i.id = d.id and i.album_id = d.album_id
-        join grant_row a on a.id = d.album_id
-      where ${videos}::boolean
-    ), names as materialized (
-      select pp.hash, array_agg(distinct split_part(btrim(pp.name), ' ', 1)
-        order by split_part(btrim(pp.name), ' ', 1)) as labels
-      from photo_people pp where name_key(pp.name) not in ('', 'unknown', 'unidentified', 'unidentifiable')
-      group by pp.hash
     )
-    select d.id, d.kind, d.caption, d.date_label, d.turn, d.width, d.height, d.version, n.labels as names
-    from approved d join names n on n.hash = d.hash order by d.id`;
+    select d.id, d.kind, d.caption, d.date_label, d.turn, d.width, d.height, d.version, d.names
+    from display_focus_rows d join grant_row a on a.id = d.album_id
+    where ${videos}::boolean or d.kind = 'photo' order by d.id`;
 }
