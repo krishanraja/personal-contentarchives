@@ -126,6 +126,35 @@ describe("a read-only album", () => {
   });
 });
 
+describe("one permission check per picture", () => {
+  it("releases nothing the people rules refuse, even with the file already in hand", async () => {
+    photo.mockResolvedValue(Buffer.from("test bytes"));
+    db.mockResolvedValueOnce([scope]).mockResolvedValueOnce([row]).mockResolvedValueOnce([]);
+    const refused = await read();
+    expect(refused.status).toBe(404);
+    expect(await refused.text()).toBe("");
+  });
+
+  it("finds the pinned file cheaply, then asks the full rules once, after the fetch", async () => {
+    const order: string[] = [];
+    db.mockImplementation(async (parts: TemplateStringsArray) => {
+      const q = parts.join("?");
+      if (q.includes("update display_albums")) return [scope];
+      order.push(q.includes("display_eligible") ? "rules" : "pin");
+      if (!q.includes("display_eligible")) {
+        expect(q).toContain("p.visible");
+        expect(q).toContain("i.album_id =");
+        expect(q).toContain("approved_drive_id");
+        expect(q).toContain("approved_md5");
+      }
+      return [row];
+    });
+    photo.mockImplementation(async () => { order.push("fetch"); return Buffer.from("test bytes"); });
+    expect((await read()).status).toBe(200);
+    expect(order).toEqual(["pin", "fetch", "rules"]);
+  });
+});
+
 describe("album curation", () => {
   it("keeps the 500-item manual bound", () => {
     const manual = Array.from({ length: 500 }, () => row);

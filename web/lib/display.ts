@@ -215,14 +215,21 @@ export async function slideshow(req: Request, id?: string, video = false) {
         and (a.named_batch_at is not null) = ${rotating}::boolean
         and (not ${named && !rotating}::boolean or exists (select 1 from named_photos n where n.hash = d.photo_hash))
       order by d.id limit ${MAX_ITEMS + 1}`;
-    const rows = await read();
-    if (id === undefined) return manifest(album.id, rows, new URL(req.url).searchParams, named, videos);
-    const p = rows[0];
+    if (id === undefined) return manifest(album.id, await read(), new URL(req.url).searchParams, named, videos);
+    // The full people rules cost over a second on the live library, so they
+    // run once, after the bytes arrive and before any leave. This lookup only
+    // finds the pinned file. On its own it never authorises a response.
+    const [p] = await db<DisplayRow[]>`
+      select p.drive_id, p.md5, p.turn
+      from display_items i join photos p on p.hash = i.photo_hash
+      where i.id = ${id} and i.album_id = ${album.id} and p.visible and p.media = 'photo'
+        and p.drive_id = i.approved_drive_id and p.md5 is not distinct from i.approved_md5`;
     if (!p?.drive_id) return unavailable(404);
     const bytes = await photoBytes(p.drive_id, "photo", "v", p.turn);
     if (!bytes) return unavailable(503);
-    // Even a storage cache hit needs current approval. The file may have
-    // lost its last name, been hidden, replaced, turned or removed in flight.
+    // The one permission check, storage cache hit or not. The photo may never
+    // have met the people rules, or may have lost its last name, been hidden,
+    // replaced, turned or removed in flight.
     const [still] = await read();
     if (!still || still.drive_id !== p.drive_id || still.md5 !== p.md5 || still.turn !== p.turn)
       return unavailable(404);

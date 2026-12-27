@@ -72,7 +72,9 @@ async function run(){
   assert.deepEqual((await empty.json()).items,[])
   assert.equal((await named(approved)).status,404)
   assert.equal((await named(otherItem)).status,404)
-  assert.equal(fetches,1)
+  // The people rules run once, after the fetch: a refused photo may be opened
+  // inside the server but is never sent. The other album's photo is not opened.
+  assert.equal(fetches,2)
   await pg.exec("insert into photo_people values ('testphoto','Test One')")
   const solo=await (await named()).json()
   assert.deepEqual(solo.items,manifest.items)
@@ -107,7 +109,8 @@ async function run(){
   assert.equal((await change('DELETE',{id:approved})).status,200)
   assert.equal((await req(approved)).status,404)
   assert.equal((await named(approved)).status,404)
-  assert.equal(fetches,3)
+  // Hidden, replaced, unbound and removed photos are still never opened.
+  assert.equal(fetches,4)
   // A one-off owner snapshot is available only on the designated, empty
   // grant. A prior removal must never be swept back onto the display.
   process.env.DISPLAY_ALBUM_ID=album
