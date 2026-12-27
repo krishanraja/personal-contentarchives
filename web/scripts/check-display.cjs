@@ -147,6 +147,8 @@ async function run(){
   await pg.exec(load('migrations/0009_video_checks.sql'))
   await pg.exec(load('migrations/0025_display_named_videos.sql'))
   await pg.exec(load('migrations/0025_display_named_videos.sql'))
+  await pg.exec('create table faces (hash text, group_id text); create table group_names (group_id text, name text, contested boolean not null default false)')
+  await pg.exec(load('migrations/0027_display_people_rules.sql'))
   const pick=(id,query='')=>slideshow(new Request('https://example.test/api/slideshow'+query,
     {headers:{authorization:'Bearer '+batchToken,'x-display-album':grant}}),id)
   async function windowItems(){
@@ -220,6 +222,52 @@ async function run(){
   assert.equal(ownerVideos.canVideos,false)
   await pg.exec("update photos set hidden=false where hash='clip-5'") // no automatic additions
   await windowItems() // legacy photo-only pages remain intact
+  // Private people rules on made-up names. A blocked person wins over any
+  // other, tagged or only seen, and one person never appears without company.
+  const rows=async q=>(await pg.query(q)).rows
+  const [good,blockedTag,noFace,alone,contested,blockedFace]=(await pg.query(`select i.photo_hash as hash from display_items i
+    join photo_people pp on pp.hash=i.photo_hash where i.album_id=$1 and pp.name='Sample A' order by i.id limit 6`,[grant])).rows.map(r=>r.hash)
+  const allowed=()=>rows('select album_id,hash from display_allowed_people order by album_id,hash')
+  // 0028 answers the list from one view. It must equal the two views that
+  // guard every picture and clip, with the display's own first names.
+  const guarded=()=>rows(`select d.id,d.album_id,d.kind,d.caption,d.date_label,d.turn,d.width,d.height,d.version,
+      (select array_agg(distinct split_part(btrim(pp.name),' ',1) order by split_part(btrim(pp.name),' ',1)) from photo_people pp
+        where pp.hash=d.hash and name_key(pp.name) not in ('','unknown','unidentified','unidentifiable')) as names
+    from (select e.id,e.album_id,'photo' as kind,e.photo_hash as hash,e.caption,e.date_label,e.turn,e.width,e.height,
+        md5(json_build_array(e.drive_id,e.md5)::text) as version
+      from display_eligible e join display_albums a on a.id=e.album_id where a.named_batch_at is not null
+      union all select e.id,e.album_id,'video',i.video_hash,null,null,0,e.width,e.height,md5(json_build_array(e.drive_id,e.md5,e.mime)::text)
+      from display_video_eligible e join display_video_items i on i.id=e.id) d order by d.id`)
+  const matches=async()=>assert.deepEqual(await rows('select * from display_focus_rows order by id'),await guarded())
+  const ruled=async()=>{
+    await pg.query("insert into display_people_rules values ($1,array['blocked person'],'the host')",[grant])
+    await pg.exec("insert into group_names values ('g1','Sample A',false),('g2','Sample A',true),('g3','Blocked Person',false),('g4','The Host',false),('g5','Sample One',false)")
+    for(const [hash,group] of [[good,'g1'],[blockedTag,'g1'],[alone,'g4'],[contested,'g2'],[blockedFace,'g1'],[blockedFace,'g3'],['clip-1','g5']])
+      await pg.query('insert into faces values ($1,$2)',[hash,group])
+    await pg.query("insert into photo_people values ($1,'Blocked Person'),($1,null),($2,null)",[blockedTag,good])
+    await pg.query("update photo_people set name='The Host' where hash=$1",[alone])
+  }
+  await pg.exec('begin')
+  const openBefore=await allowed()
+  await ruled()
+  const before=await allowed()
+  assert.deepEqual(before.filter(r=>r.album_id===grant).map(r=>r.hash).sort(),[good,'clip-1'].sort())
+  await pg.exec('rollback')
+  await pg.exec(load('migrations/0028_display_list_once.sql'))
+  await pg.exec(load('migrations/0028_display_list_once.sql'))
+  assert.deepEqual(await allowed(),openBefore)
+  await matches()
+  assert.ok((await guarded()).length>600)
+  await pg.exec('begin')
+  await ruled()
+  assert.deepEqual(await allowed(),before)
+  await matches()
+  assert.equal((await guarded()).length,2)
+  const idOf=async hash=>(await pg.query('select id from display_items where album_id=$1 and photo_hash=$2',[grant,hash])).rows[0].id
+  assert.equal((await pick(await idOf(good))).status,200)
+  for(const hash of [blockedTag,noFace,alone,contested,blockedFace]) assert.equal((await pick(await idOf(hash))).status,404)
+  await pg.exec('rollback')
+  console.log('PASS people rules 0027, the same answers from 0028, one list equal to the guarded views.')
   process.env.DISPLAY_PRIORITY_NAMES='Sample,Unknown'
   const focused = (choice='list',cursor='') => slideshow(new Request('https://example.test/api/slideshow'+cursor,
     {headers:{authorization:'Bearer '+batchToken,'x-display-album':grant,'x-display-video':'muted',
@@ -296,7 +344,8 @@ async function run(){
   for(const role of ['anon','authenticated']) {
     await pg.exec("set role "+role)
     for(const table of ['display_albums','display_items','display_eligible','display_named_candidates',
-      'display_video_items','display_named_video_candidates','display_video_eligible']) await assert.rejects(pg.query('select * from '+table), /permission denied/)
+      'display_video_items','display_named_video_candidates','display_video_eligible',
+      'display_people_rules','display_allowed_people','display_focus_rows']) await assert.rejects(pg.query('select * from '+table), /permission denied/)
     await pg.exec("reset role")
   }
   await pg.close()
