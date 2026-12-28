@@ -36,6 +36,7 @@ Objection it answers: "AI agents will quietly wreck our data." Here is the recor
 
 Lifecycle: building.
 
+- The job that files session notes into this page now accepts a note with a title, and one that gives a reason after "holds." on its North Star line. The check that this job runs on each note is a byte for byte copy of `scripts/closeout/check.mjs` in ai-harness, the repository that holds the rules these projects share, as repaired on 28 December. ai-harness no longer delivers to this repository, so the copy was made here. The one note that failed on main here, on 14 December, would still be refused, because its North Star line said neither "holds." nor that a recalibration was proposed. No tool, stage or app code changed. On the North Star: This repairs how notes are filed, and the number is still not measured. (2026-12-28)
 - The per-album people rules, until now only in the live database, are migration 0027, and the display list works them out once instead of three times (0028). Their private rows stay out of the repository and must be restored after a rebuild. (2026-12-27)
 - A display picture now runs the full people rules once, after its bytes arrive and before any are sent, instead of twice. A refused photo may be opened inside the server but is never sent. Time per picture after release is not measured yet. (2026-12-27)
 - **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and it runs nightly. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
@@ -48,6 +49,7 @@ Lifecycle: building.
 
 ## What changed recently
 
+- 2026-12-28 Notes in other repositories were refused only for having a title or for giving a reason, and this repository ran the same old check, so it now runs the repaired one.
 - 2026-12-27 The display list averaged 3.0 s. On the live data the new view gives the same 15,236 rows in 1.3 s, measured before release.
 - 2026-12-27 The people rules average 1.2 s on the live library, so checking twice made each display picture take about 3 s. The list, at about 3 s, still needs a database change.
 - Every pull request now runs the Python tests, the Windows-only tests, and the family app's type check, unit tests, build and phone flows. A night that describes nothing ends red, and so does a week with nothing new from the phone once it has started sending. (2026-12-22)
@@ -60,7 +62,7 @@ Lifecycle: building.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-27): Compare the live list time with the 3.0 s average it had before 2026-12-27.
+- Next (2026-12-28): Compare the live list time with the 3.0 s average it had before 2026-12-27.
 - Waiting on someone beside the tablet (from 2026-12-17, checked 2026-12-21, no result recorded): confirm on the installed display that returning to everyone, and leaving a selection over London midnight, both restore even rotation.
 - Waiting on Krish (from the 2026-12-14 note, now in `docs/history/`; no result recorded by 2026-12-21): on the live display, approve individual stills privately, and renew or revoke the display grant before it expires (`web/DISPLAY.md`).
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): reload Home and check the three pinned faces; migration `0022` is applied live.
@@ -68,7 +70,7 @@ Lifecycle: building.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): `gcloud auth login --enable-gdrive-access`, then emptying Drive's trash (about 31 GB, still counted against quota) and the server-side `verify_drive_md5.py --refresh`. Needs a human at the keyboard.
 - Waiting on Krish (from the 2026-10-29 record; still open there on 2026-12-21): a judgement call on 294 files / 1.29 GB of render variants and a podcast recording; and turning on the Windows USN change journal (`fsutil usn createjournal m=32M a=8M D:`, elevated shell).
 - Waiting on Krish (from the 2026-09-11 list in `RESUME.md`; still unchecked on 2026-12-21): the origins in `Archive\99-Unsorted\` and whatever `_Review\` holds. Krish emptied both on 2026-09-21, so whether either holds anything is unverified.
-- North Star check (2026-12-27): holds.
+- North Star check (2026-12-28): holds.
 
 ## Read next
 
