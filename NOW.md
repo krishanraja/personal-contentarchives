@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/personal-contentarchives
 product: contentarchives
-as_of: 2026-12-27
-head: ff14e1f
+as_of: 2026-12-28
+head: 94b0b96
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,7 +30,7 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-27)
+## Where it is right now (as of 2026-12-28)
 
 <!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. Route A is chosen and the nightly count is built, but the phone is not set up, so there is nothing to measure. Recovery: set the phone up from `docs/CAPTURE.md`, about ten minutes, once. Work that does not move the number waits.
 

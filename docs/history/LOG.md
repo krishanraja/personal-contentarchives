@@ -10,6 +10,10 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-28
+
+- re-stamped NOW.md (`head` 94b0b96, `as_of`); the commits since `ff14e1f` changed only the display code, its migrations and `web/DISPLAY.md`, and NOW.md already carries them. The NOW.md audit passed. No document moved.
+
 ## 2026-12-24
 
 - re-stamped NOW.md (`as_of`); no non-steward commit since `ff14e1f`. No document moved.
