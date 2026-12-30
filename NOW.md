@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/personal-contentarchives
 product: contentarchives
-as_of: 2026-12-28
-head: 94b0b96
+as_of: 2026-12-30
+head: 303cd4e
 lifecycle: building
 production_url: none
 state_doc: RESUME.md
@@ -30,15 +30,13 @@ Stories a writer can carry without asking Krish:
 
 Objection it answers: "AI agents will quietly wreck our data." Here is the record of one doing exactly that, once, and the rules that made it unrepeatable, plus the newer record of one auditing its own honesty about how much it has actually learned, and finding the answer wanting.
 
-## Where it is right now (as of 2026-12-28)
+## Where it is right now (as of 2026-12-30)
 
 <!-- north-star-state {"week_of": "2026-12-21", "week_target": 25, "current": null, "current_as_of": null, "current_source": null, "urgency": 4, "urgency_reason": "not measured yet"} --> **North Star number: U4, far behind.** Share of new photos and videos in the verified library within 7 days of being taken: not measured. The 16 November 2026 deadline was missed. New ladder: 25% in the week of 11 January 2027, 100% by 15 February 2027. Route A is chosen and the nightly count is built, but the phone is not set up, so there is nothing to measure. Recovery: set the phone up from `docs/CAPTURE.md`, about ten minutes, once. Work that does not move the number waits.
 
 Lifecycle: building.
 
-- The job that files session notes into this page now accepts a note with a title, and one that gives a reason after "holds." on its North Star line. The check that this job runs on each note is a byte for byte copy of `scripts/closeout/check.mjs` in ai-harness, the repository that holds the rules these projects share, as repaired on 28 December. ai-harness no longer delivers to this repository, so the copy was made here. The one note that failed on main here, on 14 December, would still be refused, because its North Star line said neither "holds." nor that a recalibration was proposed. No tool, stage or app code changed. On the North Star: This repairs how notes are filed, and the number is still not measured. (2026-12-28)
-- The per-album people rules, until now only in the live database, are migration 0027, and the display list works them out once instead of three times (0028). Their private rows stay out of the repository and must be restored after a rebuild. (2026-12-27)
-- A display picture now runs the full people rules once, after its bytes arrive and before any are sent, instead of twice. A refused photo may be opened inside the server but is never sent. Time per picture after release is not measured yet. (2026-12-27)
+- The job that files session notes into this page now accepts a note with a title, and one that gives a reason after "holds." on its North Star line, using a byte for byte copy of ai-harness's `scripts/closeout/check.mjs` as repaired on 28 December. No tool, stage or app code changed, and the North Star number is still not measured. (2026-12-28)
 - **The family app is live at archives.krishraja.com**, lighter screens with one raised next action each, Home showing the family's faces (`e7a913f`, `22713ae`, `1631533`; full Playwright run 145 passed, 5 skipped). The cloud is the system of record; `stages/13_app/cloud_enrich.py` is the one writer of its Supabase index, and it runs nightly. Ownership: `stages/13_app/STAGE.md`; setup: `web/README.md`.
 - **The app and its database live in London** (Krish, 2026-10-12): Vercel `lhr1`, Supabase eu-west-2. Whether `archives-move.yml` ran and its counts matched, and whether the independent moderation has covered every item, are unverified from the code.
 - **The library answers in words and events**: 85,368 descriptions embedded, 1,388 events; `place` (52%) and `date_taken` (56%) are the two axes it still cannot see (`40cd00c`, `a9d4da7`, `d983a8f`).
@@ -58,7 +56,6 @@ Lifecycle: building.
 - **New people sign in to the family app on their own, and it is live** (`92edf98`, `web/lib/access.ts`): an email brings a link and a code, and only Krish's 'no' stops someone.
 - 2026-12-22 from 6 to 21 December nothing new reached Personal and every night was green, and an expired model key would have looked the same. The app moved off a Next.js release with a critical advisory, and the nightly writer off a Pillow release with several.
 - Capture route A chosen by Krish. The nightly receipt now counts how many new photos and videos reached Drive within 7 days of being taken, a phone video with no year in its folder is dated from its name, and the phone's landing folder exists. The phone itself is not set up. (2026-12-21)
-- Documentation checked against the code and the workflow runs: the repository's new name is used, the missed November deadline is shown as missed, and the next step is the capture route, the one thing that moves the number. (2026-12-21)
 
 ## What is next and what is waiting on Krish
 

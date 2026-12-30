@@ -10,9 +10,20 @@ duplicate: `docs/rescues/` holds one dated record per source, and
 This log records what the steward did to the documentation and when.
 
 
+## 2026-12-30
+
+- re-stamped NOW.md (`head` 303cd4e, `as_of`); the only product change since `94b0b96` is the closeout check, which NOW.md already carries. The folded closeout note stays folded.
+- fixed the NOW.md audit (`too_long` 16948 of 16000, `where_too_many` 10 of 8): two "Where it is right now" bullets rolled below, one shortened, one old "What changed recently" bullet rolled. Nothing deleted.
+
 ## 2026-12-28
 
 - re-stamped NOW.md (`head` 94b0b96, `as_of`); the commits since `ff14e1f` changed only the display code, its migrations and `web/DISPLAY.md`, and NOW.md already carries them. The NOW.md audit passed. No document moved.
+
+## 2026-12-27
+
+- rolled from NOW.md "Where it is right now" (audit rule `where_too_many`):
+  - The per-album people rules, until now only in the live database, are migration 0027, and the display list works them out once instead of three times (0028). Their private rows stay out of the repository and must be restored after a rebuild. (2026-12-27)
+  - A display picture now runs the full people rules once, after its bytes arrive and before any are sent, instead of twice. A refused photo may be opened inside the server but is never sent. Time per picture after release is not measured yet. (2026-12-27)
 
 ## 2026-12-24
 
@@ -21,6 +32,7 @@ This log records what the steward did to the documentation and when.
 
 ## 2026-12-21
 
+- rolled from NOW.md "What changed recently" (audit rule `too_long`): Documentation checked against the code and the workflow runs: the repository's new name is used, the missed November deadline is shown as missed, and the next step is the capture route, the one thing that moves the number. (2026-12-21)
 - rolled from NOW.md "Where it is right now" (audit rule `where_too_many`), five display bullets replaced there by one with a pointer to `web/DISPLAY.md`:
   - The private display ranks current approved memories by an optional first-name choice. The rotating list is scoped to the designated reader. The older display now computes its revision stamp once per statement. Checked approval isolation and rotation with invented media. (2026-12-17)
   - The shared display can use explicitly listed owner mailboxes. Gallery access stays separate. Display-only codes can open the configured album's counts and snapshot controls for ten minutes. A verified viewer without editing rights gets a clear explanation. (2026-12-17)
